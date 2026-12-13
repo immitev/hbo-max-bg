@@ -70,6 +70,11 @@ select { cursor: pointer; }
 .langs { display: flex; gap: 6px; }
 .pill { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; cursor: default; }
 .pill.ok { border-color: rgba(67, 211, 152, .45); color: var(--ok); }
+.ico { position: relative; display: inline-grid; place-items: center; width: 28px; height: 24px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); cursor: default; }
+.ico.ok { border-color: rgba(67, 211, 152, .45); color: var(--ok); background: rgba(67, 211, 152, .08); }
+.ico.no { opacity: .55; }
+.ico.no::after { content: ''; position: absolute; width: 18px; height: 2px; background: currentColor; transform: rotate(-35deg); border-radius: 2px; }
 .imdb {
   display: inline-flex; align-items: baseline; gap: 5px; min-width: 86px; justify-content: flex-end;
   text-decoration: none; font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -104,3 +109,4 @@ select { cursor: pointer; }
 .csm { color: var(--muted); font-size: 12px; text-decoration: none; white-space: nowrap; }
 .csm:hover { color: var(--text); text-decoration: underline; }
 .tmdb img { height: 12px; width: auto; vertical-align: -1px; margin-right: 6px; }
+.leg { display: inline-flex; color: var(--ok); vertical-align: -3px; }
