@@ -202,6 +202,12 @@ async function tmdbEnrich(titles) {
 async function main() {
   fs.rmSync(out, { recursive: true, force: true });
   fs.cpSync(path.join(root, 'site'), out, { recursive: true });
+  // Cache-busting: browsers keep GitHub Pages files for ~10 minutes; a new build gets new URLs.
+  const v = Date.now().toString(36);
+  const indexFile = path.join(out, 'index.html');
+  fs.writeFileSync(indexFile, fs.readFileSync(indexFile, 'utf8')
+    .replace('href="style.css"', `href="style.css?v=${v}"`)
+    .replace('src="app.js"', `src="app.js?v=${v}"`));
 
   if (!fs.existsSync(dataFile)) {
     console.log('No data/titles.json yet; publishing an empty site.');
