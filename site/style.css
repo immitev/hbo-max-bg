@@ -49,6 +49,7 @@ select { cursor: pointer; }
 .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; padding: 0 2px; }
 .chk input { accent-color: var(--accent); width: 16px; height: 16px; }
 .count { margin-left: auto; color: var(--muted); font-size: 13px; }
+.filters-btn { display: none; }
 
 .list { display: flex; flex-direction: column; gap: 2px; padding: 14px 0; }
 .item {
@@ -101,8 +102,26 @@ select { cursor: pointer; }
   .main { grid-row: 1; grid-column: 2; }
   .langs { grid-row: 2; grid-column: 2; }
   .imdb { grid-row: 1; grid-column: 3; min-width: 0; }
-  .csm { grid-row: 2; grid-column: 3; text-align: right; }
-  .count { width: 100%; margin-left: 0; }
+  .csm { grid-row: 2; grid-column: 3; text-align: right; white-space: normal; width: 52px; font-size: 11px; line-height: 1.2; justify-self: end; }
+  .imdb { flex-direction: column; align-items: flex-end; gap: 0; line-height: 1.15; }
+  .count { display: none; }
+
+  /* Sticky controls stay short on a phone: search, type tabs and a button that unfolds the filters. */
+  .top { padding: 20px 0 12px; }
+  .controls { padding: 10px 0; }
+  .controls .row + .row { margin-top: 8px; }
+  input[type=search], select { font-size: 16px; } /* 16px stops iOS from zooming in on focus */
+  input[type=search] { flex: 1 1 0; }
+  .filters-btn { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; }
+  .filters-btn b { background: var(--accent); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 12px; }
+  .filters-btn span { color: var(--muted); }
+  .controls.open .filters-btn { border-color: var(--accent); }
+  .seg { width: 100%; }
+  .seg button { flex: 1; padding: 6px 4px; white-space: nowrap; font-size: 14px; }
+  .controls:not(.open) .filters { display: none; }
+  .controls.open { max-height: 85vh; overflow-y: auto; }
+  .filters .chk { flex: 1 1 calc(50% - 5px); }
+  .filters select { flex: 1 1 calc(50% - 5px); min-width: 0; }
 }
 
 .pill.age { font-weight: 700; min-width: 52px; text-align: center; }

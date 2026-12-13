@@ -171,7 +171,11 @@ function bind() {
       sel.insertAdjacentHTML('beforeend', `<option value="${esc(g)}">${esc(genreLabel(g))}</option>`);
     sel.value = sel.value === g ? '' : g;
     apply();
-    $('count').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    scrollTo({ top: $('list').getBoundingClientRect().top + scrollY - $('controls').offsetHeight - 8, behavior: 'smooth' });
+  });
+  $('filtersBtn').addEventListener('click', () => {
+    const open = $('controls').classList.toggle('open');
+    $('filtersBtn').setAttribute('aria-expanded', open);
   });
   $('moreBtn').addEventListener('click', renderMore);
   new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) renderMore(); }, { rootMargin: '600px' })
@@ -212,6 +216,10 @@ function apply() {
   S.shown = 0;
   $('list').innerHTML = '';
   $('count').textContent = `${rows.length} ${rows.length === 1 ? 'заглавие' : 'заглавия'}`;
+  // Phone layout: filters are folded behind a button that shows how many are on and the result count.
+  const active = ['bg', 'dub', 'orig', 'new'].filter(id => $(id).checked).length +
+    ['age', 'len', 'genre'].filter(id => $(id).value).length + ($('rating').value !== '0' ? 1 : 0);
+  $('filtersBtn').innerHTML = `Филтри${active ? ` <b>${active}</b>` : ''} <span>· ${rows.length}</span>`;
   $('empty').hidden = rows.length > 0;
   renderMore();
   writeUrl();
