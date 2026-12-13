@@ -100,7 +100,7 @@ function readUrl() {
   $('q').value = p.get('q') || '';
   S.type = ['movie', 'short', 'series'].includes(p.get('t')) ? p.get('t') : 'all';
   $('bg').checked = p.get('bg') !== '0';
-  $('dub').checked = p.get('dub') === '1';
+  $('dub').checked = p.get('dub') !== '0';
   $('new').checked = p.get('new') === '1';
   $('orig').checked = p.get('o') === '1';
   if (p.get('g')) $('genre').value = p.get('g');
@@ -117,7 +117,7 @@ function writeUrl() {
   if ($('q').value.trim()) p.set('q', $('q').value.trim());
   if (S.type !== 'all') p.set('t', S.type);
   if (!$('bg').checked) p.set('bg', '0');
-  if ($('dub').checked) p.set('dub', '1');
+  if (!$('dub').checked) p.set('dub', '0');
   if ($('new').checked) p.set('new', '1');
   if ($('orig').checked) p.set('o', '1');
   if ($('genre').value) p.set('g', $('genre').value);
@@ -139,6 +139,26 @@ function bind() {
     document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
     apply();
   }));
+  // Larger poster next to the thumbnail on hover (devices with a mouse only).
+  if (matchMedia('(hover: hover)').matches) {
+    const peek = $('peek');
+    let cur = null;
+    $('list').addEventListener('mouseover', e => {
+      const a = e.target.closest('.poster');
+      if (a === cur) return;
+      cur = a;
+      const img = a && a.querySelector('img');
+      if (!img) { peek.hidden = true; return; }
+      const r = a.getBoundingClientRect(), W = 200, H = 300;
+      peek.src = img.src.replace('?w=96', '?w=400');
+      peek.style.left = `${Math.min(r.right + 12, innerWidth - W - 8)}px`;
+      peek.style.top = `${Math.max(8, Math.min(r.top + r.height / 2 - H / 2, innerHeight - H - 8))}px`;
+      peek.hidden = false;
+    });
+    const hide = () => { cur = null; peek.hidden = true; };
+    $('list').addEventListener('mouseleave', hide);
+    addEventListener('scroll', hide, { passive: true });
+  }
   $('list').addEventListener('click', e => {
     const b = e.target.closest('.tag');
     if (!b) return;

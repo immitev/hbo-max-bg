@@ -119,3 +119,8 @@ select { cursor: pointer; }
   border-color: rgba(255, 255, 255, .25); overflow: hidden;
   background: linear-gradient(to bottom, transparent 78%, #fff 78%, #fff 85%, #00966e 85%, #00966e 92%, #d62612 92%); }
 .flag-bg { display: inline-grid; place-items: center; width: 28px; height: 20px; border-radius: 999px; border: 1px solid; }
+.poster img { transition: transform .15s; }
+.poster:hover img { transform: scale(1.06); }
+.peek { position: fixed; z-index: 50; width: 200px; height: 300px; object-fit: cover; border-radius: 10px;
+  background: var(--panel-2); box-shadow: 0 12px 40px rgba(0, 0, 0, .6); pointer-events: none; }
+.peek[hidden] { display: none; }
