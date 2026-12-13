@@ -226,7 +226,7 @@ function item(t) {
   return `<article class="item">
     <div>
       <a class="title" href="https://www.hbomax.com${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}
-      <div class="meta">${esc(meta)} · <a class="csm" href="https://www.commonsensemedia.org/search/${encodeURIComponent(t.orig || t.name)}" target="_blank" rel="noopener" title="Ревюта за родители в Common Sense Media">Common Sense ↗</a></div>
+      <div class="meta">${esc(meta)}</div>
     </div>
     <div class="langs">
       ${ageBadge(t)}
@@ -234,6 +234,7 @@ function item(t) {
       ${t.bgAudio ? `<span class="pill ok" title="${esc(audioTip)}">✓ БГ аудио</span>` : ''}
     </div>
     ${imdbLink(t)}
+    <a class="csm" href="https://www.commonsensemedia.org/search/${encodeURIComponent(t.orig || t.name)}" target="_blank" rel="noopener" title="Ревюта за родители в Common Sense Media">Common Sense ↗</a>
   </article>`;
 }
 
