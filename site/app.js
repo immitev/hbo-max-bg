@@ -1,5 +1,9 @@
 const TYPE_LABEL = { MOVIE: 'Филм', STANDALONE: 'Специален', SERIES: 'Сериал', MINISERIES: 'Минисериал', TOPICAL: 'Предаване' };
 const MOVIE_TYPES = new Set(['MOVIE', 'STANDALONE']);
+const SHORT_MAX = 45; // minutes; a film this long or shorter counts as a short film
+// movie | short | series
+const kindOf = t => !MOVIE_TYPES.has(t.type) ? 'series' : t.len && t.len <= SHORT_MAX ? 'short' : 'movie';
+const typeLabel = t => t.kind === 'short' && t.type === 'MOVIE' ? 'Кратък филм' : TYPE_LABEL[t.type] || '';
 const GENRES = {
   Action: 'Екшън', Adventure: 'Приключения', Animation: 'Анимация', Biography: 'Биография', Comedy: 'Комедия',
   Crime: 'Криминален', Documentary: 'Документален', Drama: 'Драма', Family: 'Семеен', Fantasy: 'Фентъзи',
@@ -65,6 +69,7 @@ async function init() {
     const ages = [t.ageHbo, t.ageUs, t.ageDe].filter(n => n != null);
     t.ageMax = ages.length ? Math.max(...ages) : null;
     t.len = t.minutes || t.imdb?.runtime || null;
+    t.kind = kindOf(t);
   }
   S.titles = titles;
 
@@ -91,7 +96,7 @@ async function init() {
 function readUrl() {
   const p = new URLSearchParams(location.search);
   $('q').value = p.get('q') || '';
-  S.type = ['movie', 'series'].includes(p.get('t')) ? p.get('t') : 'all';
+  S.type = ['movie', 'short', 'series'].includes(p.get('t')) ? p.get('t') : 'all';
   $('bg').checked = p.get('bg') !== '0';
   $('dub').checked = p.get('dub') === '1';
   $('new').checked = p.get('new') === '1';
@@ -147,7 +152,7 @@ function apply() {
     (!bg || t.bgSubs) &&
     (!dub || t.bgAudio) &&
     (!fresh || t.isNew) &&
-    (S.type === 'all' || (S.type === 'movie') === MOVIE_TYPES.has(t.type)) &&
+    (S.type === 'all' || S.type === t.kind) &&
     (maxAge == null || (ageOf(t) != null && ageOf(t) <= maxAge)) &&
     (lenMin == null || (t.len != null && t.len > lenMin && t.len <= lenMax)) &&
     (!genre || (t.imdb?.genres || []).includes(genre)) &&
@@ -211,7 +216,7 @@ function item(t) {
   const meta = [
     t.orig && t.orig !== t.name ? t.orig : '',
     t.year || '',
-    TYPE_LABEL[t.type] || '',
+    typeLabel(t),
     fmtLen(t.len, !MOVIE_TYPES.has(t.type)),
     ageSources(t),
     (t.imdb?.genres || []).slice(0, 3).map(genreLabel).join(', '),
