@@ -143,6 +143,10 @@ function bind() {
   if (matchMedia('(hover: hover)').matches) {
     const peek = $('peek');
     let cur = null;
+    // The image CDN sometimes fails the first request for a new size; retry once.
+    peek.addEventListener('error', () => {
+      if (!peek.src.includes('&r=1')) setTimeout(() => { peek.src += '&r=1'; }, 400);
+    });
     $('list').addEventListener('mouseover', e => {
       const a = e.target.closest('.poster');
       if (a === cur) return;
