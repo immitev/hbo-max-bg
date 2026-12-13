@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <title>HBO Max – български субтитри</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header>
+    <div class="head-row">
+      <h1>HBO Max – български субтитри</h1>
+      <div class="actions">
+        <label>Автоматично сканиране
+          <select id="schedule">
+            <option value="weekly">всяка седмица</option>
+            <option value="monthly">всеки месец</option>
+            <option value="off">изключено</option>
+          </select>
+        </label>
+        <button id="scan" class="primary">Сканирай сега</button>
+      </div>
+    </div>
+    <p id="status" class="status"></p>
+    <div id="progress" class="progress" hidden><div id="bar"></div></div>
+    <div id="stats" class="stats"></div>
+  </header>
+
+  <section class="filters">
+    <input id="q" type="search" placeholder="Търсене по заглавие…">
+    <select id="type">
+      <option value="all">Всички</option>
+      <option value="movie">Филми</option>
+      <option value="series">Сериали</option>
+    </select>
+    <label><input id="onlyBg" type="checkbox" checked> Само с БГ субтитри</label>
+    <label><input id="onlyDub" type="checkbox"> Само с БГ аудио</label>
+    <label><input id="onlyNew" type="checkbox"> Само новите</label>
+    <label><input id="showGone" type="checkbox"> И премахнатите</label>
+    <span id="count" class="count"></span>
+    <button id="csv">Експорт в CSV</button>
+  </section>
+
+  <table>
+    <thead>
+      <tr>
+        <th data-sort="name">Заглавие</th>
+        <th data-sort="orig">Оригинално</th>
+        <th data-sort="type">Тип</th>
+        <th data-sort="year" class="num">Година</th>
+        <th data-sort="bgSubs" class="c">БГ суб.</th>
+        <th data-sort="bgAudio" class="c">БГ аудио</th>
+        <th data-sort="firstSeen">Открито</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="empty" class="empty" hidden></p>
+
+  <footer>
+    <details id="ghBox" class="gh">
+      <summary>Публикуване в GitHub <span id="ghBadge" class="gh-badge"></span></summary>
+      <p class="note">След всяко успешно сканиране данните се качват като <code>data/titles.json</code> в хранилището и сайтът в GitHub Pages се обновява сам.</p>
+      <div class="gh-form">
+        <label>Хранилище <input id="ghRepo" type="text" placeholder="потребител/hbo-max-bg"></label>
+        <label>Токен <input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off"></label>
+        <button id="ghSave">Запази</button>
+        <button id="ghPublish">Публикувай сега</button>
+      </div>
+      <p id="ghStatus" class="status"></p>
+    </details>
+    <details>
+      <summary>История на сканиранията</summary>
+      <table class="history">
+        <thead><tr><th>Дата</th><th class="num">Заглавия</th><th class="num">С БГ суб.</th><th class="num">Нови</th><th class="num">Нови с БГ суб.</th><th class="num">Премахнати</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </details>
+    <p class="note">При сериалите езиците са взети от първия наличен епизод.</p>
+  </footer>
+  <script src="dashboard.js"></script>
+</body>
+</html>

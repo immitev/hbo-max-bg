@@ -1,0 +1,185 @@
+const TYPE_LABEL = { MOVIE: 'Филм', STANDALONE: 'Специален', SERIES: 'Сериал', MINISERIES: 'Минисериал', TOPICAL: 'Предаване' };
+const MOVIE_TYPES = new Set(['MOVIE', 'STANDALONE']);
+const GENRES = {
+  Action: 'Екшън', Adventure: 'Приключения', Animation: 'Анимация', Biography: 'Биография', Comedy: 'Комедия',
+  Crime: 'Криминален', Documentary: 'Документален', Drama: 'Драма', Family: 'Семеен', Fantasy: 'Фентъзи',
+  History: 'Исторически', Horror: 'Хорър', Music: 'Музика', Musical: 'Мюзикъл', Mystery: 'Мистерия',
+  Romance: 'Романтика', 'Sci-Fi': 'Научна фантастика', Sport: 'Спорт', Thriller: 'Трилър', War: 'Военен',
+  Western: 'Уестърн', 'Reality-TV': 'Риалити', 'Talk-Show': 'Токшоу', 'Game-Show': 'Игрално шоу',
+  News: 'Новини', Short: 'Кратък', Adult: 'За възрастни', 'Film-Noir': 'Ноар',
+};
+const PAGE = 60;
+const NEW_DAYS = 30;
+const DAY = 86400000;
+
+const $ = id => document.getElementById(id);
+const S = { titles: [], shown: 0, rows: [], type: 'all' };
+
+const fmtDate = ts => new Date(ts).toLocaleDateString('bg-BG', { day: 'numeric', month: 'long', year: 'numeric' });
+const genreLabel = g => GENRES[g] || g;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+// Weighted IMDb score, so a 9.4 from 30 votes does not outrank a 8.5 from 500k.
+function score(t) {
+  if (!t.imdb || t.imdb.rating == null) return -1;
+  const v = t.imdb.votes, m = 3000, C = 6.4;
+  return (v / (v + m)) * t.imdb.rating + (m / (v + m)) * C;
+}
+
+async function init() {
+  let data;
+  try {
+    const res = await fetch('data.json', { cache: 'no-cache' });
+    data = await res.json();
+  } catch (e) {
+    $('summary').textContent = 'Данните не можаха да се заредят.';
+    return;
+  }
+  const titles = data.titles || [];
+  if (!titles.length) {
+    $('summary').textContent = 'Още няма данни. Ще се появят след първото сканиране.';
+    return;
+  }
+  const initialAt = Math.min(...titles.map(t => t.firstSeen || Infinity));
+  const newSince = (data.updatedAt || Date.now()) - NEW_DAYS * DAY;
+  for (const t of titles) {
+    t.isNew = t.firstSeen > initialAt && t.firstSeen >= newSince;
+    t.score = score(t);
+    t.hay = `${t.name} ${t.orig}`.toLowerCase();
+  }
+  S.titles = titles;
+
+  const bg = titles.filter(t => t.bgSubs).length;
+  const dub = titles.filter(t => t.bgAudio).length;
+  const fresh = titles.filter(t => t.isNew).length;
+  $('summary').innerHTML =
+    `Обновено на <b>${esc(fmtDate(data.updatedAt))}</b> · <b>${titles.length}</b> заглавия, ` +
+    `<b>${bg}</b> с български субтитри и <b>${dub}</b> с български дублаж` +
+    (fresh ? ` · <b>${fresh}</b> нови през последните ${NEW_DAYS} дни` : '');
+
+  const genreCount = {};
+  titles.forEach(t => (t.imdb?.genres || []).forEach(g => { genreCount[g] = (genreCount[g] || 0) + 1; }));
+  Object.keys(genreCount)
+    .filter(g => genreCount[g] >= 5)
+    .sort((a, b) => genreLabel(a).localeCompare(genreLabel(b), 'bg'))
+    .forEach(g => $('genre').insertAdjacentHTML('beforeend', `<option value="${esc(g)}">${esc(genreLabel(g))}</option>`));
+
+  readUrl();
+  bind();
+  apply();
+}
+
+function readUrl() {
+  const p = new URLSearchParams(location.search);
+  $('q').value = p.get('q') || '';
+  S.type = ['movie', 'series'].includes(p.get('t')) ? p.get('t') : 'all';
+  $('bg').checked = p.get('bg') !== '0';
+  $('dub').checked = p.get('dub') === '1';
+  $('new').checked = p.get('new') === '1';
+  if (p.get('g')) $('genre').value = p.get('g');
+  if (p.get('r')) $('rating').value = p.get('r');
+  if (p.get('s')) $('sort').value = p.get('s');
+  document.querySelectorAll('#type button').forEach(b => b.classList.toggle('on', b.dataset.v === S.type));
+}
+
+function writeUrl() {
+  const p = new URLSearchParams();
+  if ($('q').value.trim()) p.set('q', $('q').value.trim());
+  if (S.type !== 'all') p.set('t', S.type);
+  if (!$('bg').checked) p.set('bg', '0');
+  if ($('dub').checked) p.set('dub', '1');
+  if ($('new').checked) p.set('new', '1');
+  if ($('genre').value) p.set('g', $('genre').value);
+  if ($('rating').value !== '0') p.set('r', $('rating').value);
+  if ($('sort').value !== 'rating') p.set('s', $('sort').value);
+  const qs = p.toString();
+  history.replaceState(null, '', qs ? '?' + qs : location.pathname);
+}
+
+function bind() {
+  let timer;
+  $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 120); });
+  ['bg', 'dub', 'new', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
+  document.querySelectorAll('#type button').forEach(b => b.addEventListener('click', () => {
+    S.type = b.dataset.v;
+    document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
+    apply();
+  }));
+  $('moreBtn').addEventListener('click', renderMore);
+  new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) renderMore(); }, { rootMargin: '600px' })
+    .observe($('more'));
+}
+
+function apply() {
+  const q = $('q').value.trim().toLowerCase();
+  const bg = $('bg').checked, dub = $('dub').checked, fresh = $('new').checked;
+  const genre = $('genre').value, minRating = Number($('rating').value), sort = $('sort').value;
+
+  const rows = S.titles.filter(t =>
+    (!bg || t.bgSubs) &&
+    (!dub || t.bgAudio) &&
+    (!fresh || t.isNew) &&
+    (S.type === 'all' || (S.type === 'movie') === MOVIE_TYPES.has(t.type)) &&
+    (!genre || (t.imdb?.genres || []).includes(genre)) &&
+    (!minRating || (t.imdb?.rating ?? 0) >= minRating) &&
+    (!q || t.hay.includes(q)));
+
+  const az = (a, b) => (a.name || '').localeCompare(b.name || '', 'bg');
+  const cmp = {
+    rating: (a, b) => b.score - a.score || az(a, b),
+    new: (a, b) => (b.firstSeen || 0) - (a.firstSeen || 0) || b.score - a.score,
+    year: (a, b) => (b.year || 0) - (a.year || 0) || b.score - a.score,
+    az,
+  }[sort];
+  rows.sort(cmp);
+
+  S.rows = rows;
+  S.shown = 0;
+  $('list').innerHTML = '';
+  $('count').textContent = `${rows.length} ${rows.length === 1 ? 'заглавие' : 'заглавия'}`;
+  $('empty').hidden = rows.length > 0;
+  renderMore();
+  writeUrl();
+}
+
+function imdbLink(t) {
+  if (t.imdb) {
+    const r = t.imdb.rating != null ? `<span class="star">★</span><b>${t.imdb.rating.toFixed(1)}</b>` : '';
+    const votes = t.imdb.votes ? `${t.imdb.votes.toLocaleString('bg-BG')} гласа` : 'без рейтинг';
+    return `<a class="imdb" href="https://www.imdb.com/title/${esc(t.imdb.id)}/" target="_blank" rel="noopener" title="IMDb · ${esc(votes)}">${r}<small>IMDb</small></a>`;
+  }
+  const q = encodeURIComponent(`${t.orig || t.name} ${t.year || ''}`.trim());
+  return `<a class="imdb search" href="https://www.imdb.com/find/?q=${q}&s=tt" target="_blank" rel="noopener" title="Търсене в IMDb">IMDb ↗</a>`;
+}
+
+function item(t) {
+  const meta = [
+    t.orig && t.orig !== t.name ? t.orig : '',
+    t.year || '',
+    TYPE_LABEL[t.type] || '',
+    (t.imdb?.genres || []).slice(0, 3).map(genreLabel).join(', '),
+  ].filter(Boolean).join(' · ');
+  const subsTip = (t.subs || []).length ? 'Субтитри: ' + t.subs.join(', ') : 'Без субтитри';
+  const audioTip = (t.audio || []).length ? 'Аудио: ' + t.audio.join(', ') : '';
+  return `<article class="item">
+    <div>
+      <a class="title" href="https://www.hbomax.com${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}
+      <div class="meta">${esc(meta)}</div>
+    </div>
+    <div class="langs">
+      <span class="pill${t.bgSubs ? ' ok' : ''}" title="${esc(subsTip)}">${t.bgSubs ? '✓' : '✗'} БГ суб.</span>
+      ${t.bgAudio ? `<span class="pill ok" title="${esc(audioTip)}">✓ БГ аудио</span>` : ''}
+    </div>
+    ${imdbLink(t)}
+  </article>`;
+}
+
+function renderMore() {
+  if (S.shown >= S.rows.length) { $('more').hidden = true; return; }
+  const next = S.rows.slice(S.shown, S.shown + PAGE);
+  $('list').insertAdjacentHTML('beforeend', next.map(item).join(''));
+  S.shown += next.length;
+  $('more').hidden = S.shown >= S.rows.length;
+}
+
+init();

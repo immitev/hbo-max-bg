@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Какво има с български субтитри в HBO Max</title>
+  <meta name="description" content="Неофициален списък с филмите и сериалите в HBO Max (България), които имат български субтитри или дублаж, с IMDb рейтинги.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <h1>Какво има с български субтитри в HBO&nbsp;Max</h1>
+      <p id="summary" class="summary">Зареждам…</p>
+    </div>
+  </header>
+
+  <div class="controls">
+    <div class="wrap">
+      <div class="row">
+        <input id="q" type="search" placeholder="Търси по заглавие (на български или оригинал)…" autocomplete="off">
+        <div class="seg" id="type" role="tablist">
+          <button data-v="all" class="on">Всички</button>
+          <button data-v="movie">Филми</button>
+          <button data-v="series">Сериали</button>
+        </div>
+      </div>
+      <div class="row">
+        <label class="chk"><input id="bg" type="checkbox" checked> БГ субтитри</label>
+        <label class="chk"><input id="dub" type="checkbox"> БГ дублаж</label>
+        <label class="chk"><input id="new" type="checkbox"> Нови (30 дни)</label>
+        <select id="genre"><option value="">Всички жанрове</option></select>
+        <select id="rating">
+          <option value="0">Всякакъв рейтинг</option>
+          <option value="6">IMDb 6+</option>
+          <option value="7">IMDb 7+</option>
+          <option value="8">IMDb 8+</option>
+        </select>
+        <select id="sort">
+          <option value="rating">Сортирай: IMDb рейтинг</option>
+          <option value="new">Сортирай: нови първо</option>
+          <option value="year">Сортирай: година</option>
+          <option value="az">Сортирай: А–Я</option>
+        </select>
+        <span id="count" class="count"></span>
+      </div>
+    </div>
+  </div>
+
+  <main class="wrap">
+    <div id="list" class="list"></div>
+    <p id="empty" class="empty" hidden>Няма заглавия по тези филтри.</p>
+    <div id="more" class="more" hidden><button id="moreBtn">Покажи още</button></div>
+  </main>
+
+  <footer class="wrap foot">
+    <p>Неофициален проект, който не е свързан с HBO Max или Warner Bros. Discovery. Данните се събират автоматично всяка седмица и може да не са пълни. При сериалите езиците са взети от първия епизод.</p>
+    <p>Information courtesy of IMDb (<a href="https://www.imdb.com">https://www.imdb.com</a>). Used with permission. Връзките с IMDb са подбрани автоматично по заглавие и година. Ако няма сигурно съвпадение, връзката води към търсене в IMDb.</p>
+    <p><a href="https://github.com/immitev/hbo-max-bg">Код в GitHub</a></p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
