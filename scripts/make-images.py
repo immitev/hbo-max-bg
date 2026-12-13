@@ -1,4 +1,4 @@
-"""Draws the link-preview image (site/og.png, 1200x630) and the home-screen icon (site/icon.png, 180x180).
+"""Draws the link-preview image (site/share.png, 1200x630) and the home-screen icon (site/icon.png, 180x180).
 
 Run on Windows (uses Segoe UI): python scripts/make-images.py
 The images hold no catalog numbers, so they don't go stale between scans.
@@ -83,7 +83,7 @@ def og():
     cx = chip(d, cx + 16, 466, 'дублаж', audio_icon, f)
     chip(d, cx + 16, 466, 'субтитри', subs_icon, f)
     d.text((x, 578), 'immitev.github.io/hbo-max-bg', font=font('segoeui.ttf', 24), fill=(120, 116, 134), anchor='lm')
-    img.save(ROOT / 'site' / 'og.png', optimize=True)
+    img.save(ROOT / 'site' / 'share.png', optimize=True)
 
 
 def icon():
@@ -101,4 +101,4 @@ def icon():
 if __name__ == '__main__':
     og()
     icon()
-    print('Wrote site/og.png and site/icon.png')
+    print('Wrote site/share.png and site/icon.png')
