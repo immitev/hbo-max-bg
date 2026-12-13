@@ -99,7 +99,7 @@ function readUrl() {
   const p = new URLSearchParams(location.search);
   $('q').value = p.get('q') || '';
   S.type = ['movie', 'short', 'series'].includes(p.get('t')) ? p.get('t') : 'all';
-  $('bg').checked = p.get('bg') !== '0';
+  $('bg').checked = p.get('bg') === '1';
   $('dub').checked = p.get('dub') !== '0';
   $('new').checked = p.get('new') === '1';
   $('orig').checked = p.get('o') === '1';
@@ -116,7 +116,7 @@ function writeUrl() {
   const p = new URLSearchParams();
   if ($('q').value.trim()) p.set('q', $('q').value.trim());
   if (S.type !== 'all') p.set('t', S.type);
-  if (!$('bg').checked) p.set('bg', '0');
+  if ($('bg').checked) p.set('bg', '1');
   if (!$('dub').checked) p.set('dub', '0');
   if ($('new').checked) p.set('new', '1');
   if ($('orig').checked) p.set('o', '1');
