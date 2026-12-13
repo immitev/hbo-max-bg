@@ -239,6 +239,8 @@
       warnings,
       minutes: ms ? Math.round(ms / 60000) : null,
       img: img ? img.attributes.src : null,
+      // Last day it can be played under the current licence. Far-future placeholders (2099…) mean no planned end.
+      until: (edit && edit.attributes.playableEnd) || null,
       imgKind: img ? img.attributes.kind : null,
     };
   }

@@ -27,6 +27,8 @@ function fmtLen(min, series) {
 }
 const PAGE = 60;
 const NEW_DAYS = 30;
+const SOON_DAYS = 30;   // "Изтичат скоро" filter
+const BADGE_DAYS = 60;  // show the leaving date on the title
 const DAY = 86400000;
 
 const $ = id => document.getElementById(id);
@@ -70,6 +72,9 @@ async function init() {
     t.ageMax = ages.length ? Math.max(...ages) : null;
     t.len = t.minutes || t.imdb?.runtime || null;
     t.kind = kindOf(t);
+    // Days left before the title leaves HBO Max; null when there is no end within ~10 years (2099 placeholders).
+    const end = t.until ? Date.parse(t.until) : NaN;
+    t.left = end > Date.now() && end - Date.now() < 3650 * DAY ? Math.floor((end - Date.now()) / DAY) : null;
   }
   S.titles = titles;
 
@@ -77,11 +82,13 @@ async function init() {
   const dub = titles.filter(t => t.bgAudio).length;
   const fresh = titles.filter(t => t.isNew).length;
   const bgo = titles.filter(t => t.bgOrig).length;
+  const soon = titles.filter(t => t.left != null && t.left <= SOON_DAYS).length;
   $('summary').innerHTML =
     `Обновено на <b>${esc(fmtDate(data.updatedAt))}</b> · <b>${titles.length}</b> заглавия, ` +
     `<b>${bg}</b> с български субтитри и <b>${dub}</b> с български дублаж` +
     (bgo ? `, <b>${bgo}</b> български продукции` : '') +
-    (fresh ? ` · <b>${fresh}</b> нови през последните ${NEW_DAYS} дни` : '');
+    (fresh ? ` · <b>${fresh}</b> нови през последните ${NEW_DAYS} дни` : '') +
+    (soon ? ` · <b>${soon}</b> изтичат до ${SOON_DAYS} дни` : '');
 
   const genreCount = {};
   titles.forEach(t => (t.imdb?.genres || []).forEach(g => { genreCount[g] = (genreCount[g] || 0) + 1; }));
@@ -102,6 +109,7 @@ function readUrl() {
   $('bg').checked = p.get('bg') === '1';
   $('dub').checked = p.get('dub') !== '0';
   $('new').checked = p.get('new') === '1';
+  $('soon').checked = p.get('soon') === '1';
   $('orig').checked = p.get('o') === '1';
   if (p.get('g')) $('genre').value = p.get('g');
   if (p.get('a')) $('age').value = p.get('a');
@@ -119,6 +127,7 @@ function writeUrl() {
   if ($('bg').checked) p.set('bg', '1');
   if (!$('dub').checked) p.set('dub', '0');
   if ($('new').checked) p.set('new', '1');
+  if ($('soon').checked) p.set('soon', '1');
   if ($('orig').checked) p.set('o', '1');
   if ($('genre').value) p.set('g', $('genre').value);
   if ($('age').value) p.set('a', $('age').value);
@@ -133,7 +142,7 @@ function writeUrl() {
 function bind() {
   let timer;
   $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 120); });
-  ['bg', 'dub', 'orig', 'new', 'age', 'ageSrc', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
+  ['bg', 'dub', 'orig', 'new', 'soon', 'age', 'ageSrc', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
   document.querySelectorAll('#type button').forEach(b => b.addEventListener('click', () => {
     S.type = b.dataset.v;
     document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
@@ -184,7 +193,7 @@ function bind() {
 
 function apply() {
   const q = $('q').value.trim().toLowerCase();
-  const bg = $('bg').checked, dub = $('dub').checked, orig = $('orig').checked, fresh = $('new').checked;
+  const bg = $('bg').checked, dub = $('dub').checked, orig = $('orig').checked, fresh = $('new').checked, soon = $('soon').checked;
   const genre = $('genre').value, minRating = Number($('rating').value), sort = $('sort').value;
   const maxAge = $('age').value === '' ? null : Number($('age').value);
   S.ageSrc = $('ageSrc').value;
@@ -195,6 +204,7 @@ function apply() {
     (!dub || t.bgAudio) &&
     (!orig || t.bgOrig) &&
     (!fresh || t.isNew) &&
+    (!soon || (t.left != null && t.left <= SOON_DAYS)) &&
     (S.type === 'all' || S.type === t.kind) &&
     (maxAge == null || (ageOf(t) != null && ageOf(t) <= maxAge)) &&
     (lenMin == null || (t.len != null && t.len > lenMin && t.len <= lenMax)) &&
@@ -208,6 +218,7 @@ function apply() {
     new: (a, b) => (b.firstSeen || 0) - (a.firstSeen || 0) || b.score - a.score,
     year: (a, b) => (b.year || 0) - (a.year || 0) || b.score - a.score,
     short: (a, b) => (a.len || 1e9) - (b.len || 1e9) || b.score - a.score,
+    leaving: (a, b) => (a.left ?? 1e9) - (b.left ?? 1e9) || b.score - a.score,
     az,
   }[sort];
   rows.sort(cmp);
@@ -217,7 +228,7 @@ function apply() {
   $('list').innerHTML = '';
   $('count').textContent = `${rows.length} ${rows.length === 1 ? 'заглавие' : 'заглавия'}`;
   // Phone layout: filters are folded behind a button that shows how many are on and the result count.
-  const active = ['bg', 'dub', 'orig', 'new'].filter(id => $(id).checked).length +
+  const active = ['bg', 'dub', 'orig', 'new', 'soon'].filter(id => $(id).checked).length +
     ['age', 'len', 'genre'].filter(id => $(id).value).length + ($('rating').value !== '0' ? 1 : 0);
   $('filtersBtn').innerHTML = `Филтри${active ? ` <b>${active}</b>` : ''} <span>· ${rows.length}</span>`;
   $('empty').hidden = rows.length > 0;
@@ -263,6 +274,15 @@ const svg = body => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none"
 const ICON_SUBS = svg('<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 15h4M14 15h3M7 11h2M12 11h5"/>');
 const ICON_AUDIO = svg('<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>');
 
+function leavingBadge(t) {
+  if (t.left == null || t.left > BADGE_DAYS) return '';
+  const d = new Date(t.until);
+  const date = d.toLocaleDateString('bg-BG', { day: 'numeric', month: 'short' });
+  const text = t.left === 0 ? 'изтича днес' : t.left === 1 ? 'изтича утре' : `изтича ${date}`;
+  const tip = `Наличен в HBO Max до ${d.toLocaleDateString('bg-BG', { day: 'numeric', month: 'long', year: 'numeric' })} (остават ${t.left} дни). HBO понякога подновява лиценза.`;
+  return `<span class="badge-leaving${t.left <= 7 ? ' urgent' : ''}" title="${esc(tip)}">${esc(text)}</span>`;
+}
+
 function item(t) {
   const meta = [
     t.orig && t.orig !== t.name ? t.orig : '',
@@ -283,7 +303,7 @@ function item(t) {
   return `<article class="item">
     <a class="poster" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${poster}</a>
     <div class="main">
-      <a class="title" href="${href}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}
+      <a class="title" href="${href}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}${leavingBadge(t)}
       <div class="meta">${esc(meta)}</div>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
     </div>
