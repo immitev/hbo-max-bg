@@ -244,9 +244,14 @@ function item(t) {
     `<button type="button" class="tag${g === curGenre ? ' on' : ''}" data-g="${esc(g)}" title="${g === curGenre ? 'Махни филтъра' : 'Покажи само ' + esc(genreLabel(g))}">${esc(genreLabel(g))}</button>`).join('');
   const subsTip = (t.subs || []).length ? 'Субтитри: ' + t.subs.join(', ') : 'Без субтитри';
   const audioTip = (t.audio || []).length ? 'Аудио: ' + t.audio.join(', ') : '';
+  const href = `https://www.hbomax.com${esc(t.url)}`;
+  const poster = t.img
+    ? `<img src="${esc(t.img)}?w=96&amp;f=webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
+    : '';
   return `<article class="item">
-    <div>
-      <a class="title" href="https://www.hbomax.com${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}
+    <a class="poster" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${poster}</a>
+    <div class="main">
+      <a class="title" href="${href}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}
       <div class="meta">${esc(meta)}</div>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
     </div>

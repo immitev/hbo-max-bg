@@ -222,6 +222,10 @@
     const warnings = s ? refs(s.relationships && s.relationships.ratingDescriptors)
       .map(x => idx.get('contentDescriptor:' + x.id)).filter(Boolean).map(x => x.attributes.code) : [];
     const ms = edit && edit.attributes.duration;
+    // Poster (2:3) for the list; the site asks the image CDN for a small size.
+    const images = s ? refs(s.relationships && s.relationships.images).map(x => idx.get('image:' + x.id)).filter(Boolean) : [];
+    const img = ['poster-with-logo', 'cover-artwork', 'default']
+      .map(k => images.find(i => i.attributes.kind === k)).find(Boolean);
     return {
       name: a.name || '',
       orig: a.originalName || '',
@@ -234,6 +238,8 @@
       age: ratingOf(s) || ratingOf(v),
       warnings,
       minutes: ms ? Math.round(ms / 60000) : null,
+      img: img ? img.attributes.src : null,
+      imgKind: img ? img.attributes.kind : null,
     };
   }
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "HBO Max – български субтитри",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Сканира каталога на HBO Max и показва кои филми и сериали имат български субтитри или дублаж.",
   "permissions": ["storage", "alarms", "tabs"],
   "host_permissions": ["https://www.hbomax.com/*", "https://*.api.hbomax.com/*", "https://api.github.com/*"],

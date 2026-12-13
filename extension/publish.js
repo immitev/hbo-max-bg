@@ -33,6 +33,8 @@ function buildExport(titles, scans) {
       age: t.age || null,
       warnings: t.warnings || [],
       minutes: t.minutes || null,
+      img: t.img || null,
+      imgKind: t.imgKind || null,
       firstSeen: t.firstSeen,
     }));
   const head = {
