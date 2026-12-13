@@ -151,7 +151,8 @@ async function tmdbEnrich(titles) {
   let cache = {};
   try { cache = JSON.parse(fs.readFileSync(tmdbCacheFile, 'utf8')); } catch (_) {}
   const now = Date.now();
-  const fresh = e => e && now - e.at < TMDB_TTL_DAYS * 86400000;
+  // Entries from before original-language support have no `lang` key and are fetched again.
+  const fresh = e => e && 'lang' in e && now - e.at < TMDB_TTL_DAYS * 86400000;
   const ids = [...new Set(titles.filter(t => t.imdb).map(t => t.imdb.id))];
   const todo = ids.filter(id => !fresh(cache[id]));
   console.log(`TMDB: ${ids.length - todo.length} cached, fetching ${todo.length}…`);
@@ -163,7 +164,7 @@ async function tmdbEnrich(titles) {
       try {
         const f = await get(`/find/${id}?external_source=imdb_id`);
         const movie = (f.movie_results || [])[0], tv = (f.tv_results || [])[0];
-        const entry = { at: now, us: null, de: null };
+        const entry = { at: now, us: null, de: null, lang: (movie || tv)?.original_language || null };
         if (movie) {
           const r = await get(`/movie/${movie.id}/release_dates`);
           for (const c of ['US', 'DE']) {
@@ -193,10 +194,24 @@ async function tmdbEnrich(titles) {
     const e = t.imdb && cache[t.imdb.id];
     if (!e) continue;
     if (e.tmdb) t.tmdb = e.tmdb;
+    if (e.lang) t.lang = e.lang;
     if (e.us || e.de) { t.cert = { us: e.us, de: e.de }; rated++; }
   }
   console.log(`TMDB: ratings for ${rated}/${titles.length} titles (${errors} errors).`);
   return true;
+}
+
+// Bulgarian productions: HBO marks the original audio track ("Български - Оригинал").
+// When HBO marks no original track at all, TMDB's original language decides.
+function markBulgarian(titles) {
+  let n = 0;
+  for (const t of titles) {
+    const audio = t.audio || [];
+    const hboOrig = audio.find(a => / - Оригинал$/.test(a));
+    t.bgOrig = hboOrig ? hboOrig.startsWith('Български') : (t.lang === 'bg' && t.bgAudio);
+    if (t.bgOrig) n++;
+  }
+  console.log(`Bulgarian productions: ${n}`);
 }
 
 async function main() {
@@ -227,6 +242,7 @@ async function main() {
   } catch (e) {
     console.warn('TMDB enrichment failed:', e.message);
   }
+  markBulgarian(data.titles);
   fs.writeFileSync(path.join(out, 'data.json'), JSON.stringify(data));
   console.log(`Wrote ${path.relative(root, out)}/data.json with ${data.titles.length} titles.`);
 }

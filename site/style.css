@@ -110,3 +110,7 @@ select { cursor: pointer; }
 .csm:hover { color: var(--text); text-decoration: underline; }
 .tmdb img { height: 12px; width: auto; vertical-align: -1px; margin-right: 6px; }
 .leg { display: inline-flex; color: var(--ok); vertical-align: -3px; }
+.ico.bgo, .flag-bg { font-size: 10.5px; font-weight: 800; letter-spacing: .3px; color: var(--text);
+  border-color: rgba(255, 255, 255, .25); overflow: hidden;
+  background: linear-gradient(to bottom, transparent 78%, #fff 78%, #fff 85%, #00966e 85%, #00966e 92%, #d62612 92%); }
+.flag-bg { display: inline-grid; place-items: center; width: 28px; height: 20px; border-radius: 999px; border: 1px solid; }

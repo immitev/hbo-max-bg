@@ -76,9 +76,11 @@ async function init() {
   const bg = titles.filter(t => t.bgSubs).length;
   const dub = titles.filter(t => t.bgAudio).length;
   const fresh = titles.filter(t => t.isNew).length;
+  const bgo = titles.filter(t => t.bgOrig).length;
   $('summary').innerHTML =
     `Обновено на <b>${esc(fmtDate(data.updatedAt))}</b> · <b>${titles.length}</b> заглавия, ` +
     `<b>${bg}</b> с български субтитри и <b>${dub}</b> с български дублаж` +
+    (bgo ? `, <b>${bgo}</b> български продукции` : '') +
     (fresh ? ` · <b>${fresh}</b> нови през последните ${NEW_DAYS} дни` : '');
 
   const genreCount = {};
@@ -100,6 +102,7 @@ function readUrl() {
   $('bg').checked = p.get('bg') !== '0';
   $('dub').checked = p.get('dub') === '1';
   $('new').checked = p.get('new') === '1';
+  $('orig').checked = p.get('o') === '1';
   if (p.get('g')) $('genre').value = p.get('g');
   if (p.get('a')) $('age').value = p.get('a');
   if (p.get('as')) $('ageSrc').value = p.get('as');
@@ -116,6 +119,7 @@ function writeUrl() {
   if (!$('bg').checked) p.set('bg', '0');
   if ($('dub').checked) p.set('dub', '1');
   if ($('new').checked) p.set('new', '1');
+  if ($('orig').checked) p.set('o', '1');
   if ($('genre').value) p.set('g', $('genre').value);
   if ($('age').value) p.set('a', $('age').value);
   if ($('ageSrc').value !== 'max') p.set('as', $('ageSrc').value);
@@ -129,7 +133,7 @@ function writeUrl() {
 function bind() {
   let timer;
   $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 120); });
-  ['bg', 'dub', 'new', 'age', 'ageSrc', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
+  ['bg', 'dub', 'orig', 'new', 'age', 'ageSrc', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
   document.querySelectorAll('#type button').forEach(b => b.addEventListener('click', () => {
     S.type = b.dataset.v;
     document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
@@ -152,15 +156,16 @@ function bind() {
 
 function apply() {
   const q = $('q').value.trim().toLowerCase();
-  const bg = $('bg').checked, dub = $('dub').checked, fresh = $('new').checked;
+  const bg = $('bg').checked, dub = $('dub').checked, orig = $('orig').checked, fresh = $('new').checked;
   const genre = $('genre').value, minRating = Number($('rating').value), sort = $('sort').value;
   const maxAge = $('age').value === '' ? null : Number($('age').value);
   S.ageSrc = $('ageSrc').value;
   const [lenMin, lenMax] = $('len').value ? $('len').value.split('-').map(Number) : [null, null];
 
   const rows = S.titles.filter(t =>
-    (!bg || t.bgSubs) &&
+    (!bg || t.bgSubs || t.bgOrig) &&
     (!dub || t.bgAudio) &&
+    (!orig || t.bgOrig) &&
     (!fresh || t.isNew) &&
     (S.type === 'all' || S.type === t.kind) &&
     (maxAge == null || (ageOf(t) != null && ageOf(t) <= maxAge)) &&
@@ -248,7 +253,8 @@ function item(t) {
     <div class="langs">
       ${ageBadge(t)}
       <span class="ico${t.bgSubs ? ' ok' : ' no'}" title="${esc((t.bgSubs ? 'С български субтитри' : 'Без български субтитри') + ' · ' + subsTip)}" aria-label="${t.bgSubs ? 'С български субтитри' : 'Без български субтитри'}">${ICON_SUBS}</span>
-      ${t.bgAudio ? `<span class="ico ok" title="${esc('Български дублаж · ' + audioTip)}" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
+      ${t.bgOrig ? `<span class="ico bgo" title="${esc('Българска продукция · ' + audioTip)}" aria-label="Българска продукция">БГ</span>`
+        : t.bgAudio ? `<span class="ico ok" title="${esc('Български дублаж · ' + audioTip)}" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
     </div>
     ${imdbLink(t)}
     <a class="csm" href="https://www.commonsensemedia.org/search/${encodeURIComponent(t.orig || t.name)}" target="_blank" rel="noopener" title="Ревюта за родители в Common Sense Media">Common Sense ↗</a>
