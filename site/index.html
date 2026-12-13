@@ -39,6 +39,10 @@
           <option value="14">До 14+</option>
           <option value="16">До 16+</option>
         </select>
+        <select id="ageSrc" title="Чия оценка за възраст да се ползва">
+          <option value="max">по най-строгата оценка</option>
+          <option value="hbo">само по HBO</option>
+        </select>
         <select id="len" title="При сериалите: дължина на епизод">
           <option value="">Всякаква дължина</option>
           <option value="0-90">До 1 ч 30 мин</option>
@@ -71,8 +75,9 @@
   </main>
 
   <footer class="wrap foot">
-    <p>Неофициален проект, който не е свързан с HBO Max или Warner Bros. Discovery. Данните се събират автоматично всяка седмица и може да не са пълни. При сериалите езиците и продължителността са взети от първия епизод. Възрастовите ограничения са по системата NICAM, която ползва HBO Max в България.</p>
+    <p>Неофициален проект, който не е свързан с HBO Max или Warner Bros. Discovery. Данните се събират автоматично всяка седмица и може да не са пълни. При сериалите езиците и продължителността са взети от първия епизод. Възрастта на значката е най-строгата от три оценки: на HBO Max в България (по системата NICAM), американската (MPA/TV Parental Guidelines) и германската (FSK). Задръжте мишката върху значката, за да видите всяка от тях. Американските оценки са превърнати в приблизителна възраст (PG = 8+, TV-PG = 10+, PG-13 = 13+, TV-14 = 14+, R/TV-MA = 17+).</p>
     <p>Information courtesy of IMDb (<a href="https://www.imdb.com">https://www.imdb.com</a>). Used with permission. Връзките с IMDb са подбрани автоматично по заглавие и година. Ако няма сигурно съвпадение, връзката води към търсене в IMDb.</p>
+    <p class="tmdb"><a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src="tmdb-logo.svg" alt="TMDB" height="12"></a> This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB. Американските и германските възрастови ограничения са от TMDB.</p>
     <p><a href="https://github.com/immitev/hbo-max-bg">Код в GitHub</a></p>
   </footer>
   <script src="app.js"></script>

@@ -1,13 +1,13 @@
 # hbo-max-bg
 
-Неофициален списък с филмите и сериалите в HBO Max (България), които имат **български субтитри** или **български дублаж**. За всяко заглавие има **възрастово ограничение** (NICAM), продължителност и връзка и рейтинг от IMDb.
+Неофициален списък с филмите и сериалите в HBO Max (България), които имат **български субтитри** или **български дублаж**. За всяко заглавие има **възрастово ограничение** (HBO/NICAM, САЩ и Германия), продължителност и връзка и рейтинг от IMDb.
 
 **Сайт:** https://immitev.github.io/hbo-max-bg/
 
 HBO Max не дава начин да се филтрира по език на субтитрите. Този проект решава проблема така:
 
 1. **Разширение за Chrome/Edge** (`extension/`). Веднъж седмично обхожда каталога на HBO Max с вашата сесия и записва езиците на всяко заглавие. После качва резултата в `data/titles.json` в това хранилище.
-2. **GitHub Action** (`.github/workflows/pages.yml`). При всяка промяна на данните свързва заглавията с [IMDb datasets](https://developer.imdb.com/non-commercial-datasets/) по оригинално заглавие и година и публикува сайта (`site/`) в GitHub Pages. Освен това се пуска веднъж седмично, за да обнови рейтингите.
+2. **GitHub Action** (`.github/workflows/pages.yml`). При всяка промяна на данните свързва заглавията с [IMDb datasets](https://developer.imdb.com/non-commercial-datasets/) по оригинално заглавие и година и взема американските и германските възрастови ограничения от [TMDB](https://www.themoviedb.org/) (нужен е таен ключ `TMDB_API_KEY` в хранилището) и публикува сайта (`site/`) в GitHub Pages. Освен това се пуска веднъж седмично, за да обнови рейтингите.
 
 ## Настройка на разширението
 
@@ -41,3 +41,5 @@ node scripts/build-site.mjs --imdb-dir . # ползва вече свалени 
 Проектът не е свързан с HBO Max или Warner Bros. Discovery.
 
 Information courtesy of IMDb (https://www.imdb.com). Used with permission.
+
+This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.

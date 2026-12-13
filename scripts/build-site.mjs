@@ -121,6 +121,84 @@ async function enrich(titles) {
   console.log(`IMDb matches: ${titles.length - stats.none}/${titles.length}`, stats);
 }
 
+// ---- TMDB: official age ratings (US and Germany) for titles that have an IMDb id ----
+// Needs TMDB_API_KEY (v3 key or v4 read token). Results are cached in .cache/tmdb.json and
+// refreshed after TMDB_TTL_DAYS, so a weekly build only asks for new or stale titles.
+const TMDB_TTL_DAYS = 30;
+const tmdbCacheFile = path.join(root, '.cache', 'tmdb.json');
+
+function strictest(country, values) {
+  const order = country === 'US'
+    ? ['TV-Y', 'G', 'TV-G', 'TV-Y7', 'PG', 'TV-PG', 'PG-13', 'TV-14', 'R', 'TV-MA', 'NC-17']
+    : ['0', '6', '12', '16', '18'];
+  const known = values.filter(v => order.includes(v));
+  return known.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0] || null;
+}
+
+async function tmdbEnrich(titles) {
+  const key = (process.env.TMDB_API_KEY || '').trim();
+  if (!key) { console.log('TMDB_API_KEY not set; skipping TMDB ratings.'); return false; }
+  const bearer = key.startsWith('eyJ');
+  const get = async (p, attempt = 0) => {
+    const url = `https://api.themoviedb.org/3${p}${p.includes('?') ? '&' : '?'}${bearer ? '' : 'api_key=' + key}`;
+    const res = await fetch(url, bearer ? { headers: { Authorization: 'Bearer ' + key } } : {});
+    if (res.status === 429 && attempt < 5) { await new Promise(r => setTimeout(r, 1000 * 2 ** attempt)); return get(p, attempt + 1); }
+    if (res.status === 401) throw new Error('TMDB rejected the API key (401)');
+    if (!res.ok) throw new Error(`TMDB ${res.status} ${p}`);
+    return res.json();
+  };
+
+  let cache = {};
+  try { cache = JSON.parse(fs.readFileSync(tmdbCacheFile, 'utf8')); } catch (_) {}
+  const now = Date.now();
+  const fresh = e => e && now - e.at < TMDB_TTL_DAYS * 86400000;
+  const ids = [...new Set(titles.filter(t => t.imdb).map(t => t.imdb.id))];
+  const todo = ids.filter(id => !fresh(cache[id]));
+  console.log(`TMDB: ${ids.length - todo.length} cached, fetching ${todo.length}…`);
+
+  let i = 0, errors = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (i < todo.length) {
+      const id = todo[i++];
+      try {
+        const f = await get(`/find/${id}?external_source=imdb_id`);
+        const movie = (f.movie_results || [])[0], tv = (f.tv_results || [])[0];
+        const entry = { at: now, us: null, de: null };
+        if (movie) {
+          const r = await get(`/movie/${movie.id}/release_dates`);
+          for (const c of ['US', 'DE']) {
+            const rel = (r.results || []).find(x => x.iso_3166_1 === c);
+            entry[c.toLowerCase()] = rel ? strictest(c, rel.release_dates.map(d => d.certification)) : null;
+          }
+          entry.tmdb = `movie/${movie.id}`;
+        } else if (tv) {
+          const r = await get(`/tv/${tv.id}/content_ratings`);
+          for (const c of ['US', 'DE']) {
+            entry[c.toLowerCase()] = strictest(c, (r.results || []).filter(x => x.iso_3166_1 === c).map(x => x.rating));
+          }
+          entry.tmdb = `tv/${tv.id}`;
+        }
+        cache[id] = entry;
+      } catch (e) {
+        if (/401/.test(e.message)) throw e;
+        errors++;
+      }
+    }
+  }));
+
+  fs.mkdirSync(path.dirname(tmdbCacheFile), { recursive: true });
+  fs.writeFileSync(tmdbCacheFile, JSON.stringify(cache));
+  let rated = 0;
+  for (const t of titles) {
+    const e = t.imdb && cache[t.imdb.id];
+    if (!e) continue;
+    if (e.tmdb) t.tmdb = e.tmdb;
+    if (e.us || e.de) { t.cert = { us: e.us, de: e.de }; rated++; }
+  }
+  console.log(`TMDB: ratings for ${rated}/${titles.length} titles (${errors} errors).`);
+  return true;
+}
+
 async function main() {
   fs.rmSync(out, { recursive: true, force: true });
   fs.cpSync(path.join(root, 'site'), out, { recursive: true });
@@ -137,6 +215,11 @@ async function main() {
   } catch (e) {
     // The site still works without IMDb data; it falls back to IMDb search links.
     console.warn('IMDb enrichment failed:', e.message);
+  }
+  try {
+    if (await tmdbEnrich(data.titles)) data.tmdbAt = Date.now();
+  } catch (e) {
+    console.warn('TMDB enrichment failed:', e.message);
   }
   fs.writeFileSync(path.join(out, 'data.json'), JSON.stringify(data));
   console.log(`Wrote ${path.relative(root, out)}/data.json with ${data.titles.length} titles.`);

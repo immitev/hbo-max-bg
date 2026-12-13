@@ -11,6 +11,9 @@ const GENRES = {
 // NICAM age codes: AL = all ages, otherwise the minimum age.
 const ageNum = code => code == null ? null : code === 'AL' ? 0 : Number(code);
 const ageLabel = code => code === 'AL' ? 'Всички' : `${code}+`;
+const ageText = n => n === 0 ? 'Всички' : `${n}+`;
+// Approximate minimum ages for US ratings, to compare them with the NICAM and FSK ages.
+const US_AGE = { G: 0, 'TV-Y': 0, 'TV-G': 0, 'TV-Y7': 7, PG: 8, 'TV-PG': 10, 'PG-13': 13, 'TV-14': 14, R: 17, 'TV-MA': 17, 'NC-17': 18 };
 const ageClass = n => n == null ? '' : n <= 6 ? 'age-low' : n <= 12 ? 'age-mid' : n <= 14 ? 'age-high' : 'age-adult';
 function fmtLen(min, series) {
   if (!min) return '';
@@ -56,7 +59,11 @@ async function init() {
     t.isNew = t.firstSeen > initialAt && t.firstSeen >= newSince;
     t.score = score(t);
     t.hay = `${t.name} ${t.orig}`.toLowerCase();
-    t.ageN = ageNum(t.age);
+    t.ageHbo = ageNum(t.age);
+    t.ageUs = t.cert?.us != null ? US_AGE[t.cert.us] ?? null : null;
+    t.ageDe = t.cert?.de != null ? Number(t.cert.de) : null;
+    const ages = [t.ageHbo, t.ageUs, t.ageDe].filter(n => n != null);
+    t.ageMax = ages.length ? Math.max(...ages) : null;
     t.len = t.minutes || t.imdb?.runtime || null;
   }
   S.titles = titles;
@@ -90,6 +97,7 @@ function readUrl() {
   $('new').checked = p.get('new') === '1';
   if (p.get('g')) $('genre').value = p.get('g');
   if (p.get('a')) $('age').value = p.get('a');
+  if (p.get('as')) $('ageSrc').value = p.get('as');
   if (p.get('l')) $('len').value = p.get('l');
   if (p.get('r')) $('rating').value = p.get('r');
   if (p.get('s')) $('sort').value = p.get('s');
@@ -105,6 +113,7 @@ function writeUrl() {
   if ($('new').checked) p.set('new', '1');
   if ($('genre').value) p.set('g', $('genre').value);
   if ($('age').value) p.set('a', $('age').value);
+  if ($('ageSrc').value !== 'max') p.set('as', $('ageSrc').value);
   if ($('len').value) p.set('l', $('len').value);
   if ($('rating').value !== '0') p.set('r', $('rating').value);
   if ($('sort').value !== 'rating') p.set('s', $('sort').value);
@@ -115,7 +124,7 @@ function writeUrl() {
 function bind() {
   let timer;
   $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 120); });
-  ['bg', 'dub', 'new', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
+  ['bg', 'dub', 'new', 'age', 'ageSrc', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
   document.querySelectorAll('#type button').forEach(b => b.addEventListener('click', () => {
     S.type = b.dataset.v;
     document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
@@ -131,6 +140,7 @@ function apply() {
   const bg = $('bg').checked, dub = $('dub').checked, fresh = $('new').checked;
   const genre = $('genre').value, minRating = Number($('rating').value), sort = $('sort').value;
   const maxAge = $('age').value === '' ? null : Number($('age').value);
+  S.ageSrc = $('ageSrc').value;
   const [lenMin, lenMax] = $('len').value ? $('len').value.split('-').map(Number) : [null, null];
 
   const rows = S.titles.filter(t =>
@@ -138,7 +148,7 @@ function apply() {
     (!dub || t.bgAudio) &&
     (!fresh || t.isNew) &&
     (S.type === 'all' || (S.type === 'movie') === MOVIE_TYPES.has(t.type)) &&
-    (maxAge == null || (t.ageN != null && t.ageN <= maxAge)) &&
+    (maxAge == null || (ageOf(t) != null && ageOf(t) <= maxAge)) &&
     (lenMin == null || (t.len != null && t.len > lenMin && t.len <= lenMax)) &&
     (!genre || (t.imdb?.genres || []).includes(genre)) &&
     (!minRating || (t.imdb?.rating ?? 0) >= minRating) &&
@@ -163,6 +173,30 @@ function apply() {
   writeUrl();
 }
 
+const ageOf = t => S.ageSrc === 'hbo' ? t.ageHbo : t.ageMax;
+
+function ageBadge(t) {
+  const n = ageOf(t);
+  if (n == null) return '';
+  const parts = [
+    t.age ? `HBO (NICAM): ${ageLabel(t.age)}` : '',
+    t.cert?.us ? `САЩ: ${t.cert.us}` : '',
+    t.cert?.de ? `Германия (FSK): ${t.cert.de}` : '',
+    (t.warnings || []).length ? `Съдържание: ${t.warnings.join(', ')}` : '',
+  ].filter(Boolean);
+  const label = S.ageSrc === 'hbo' ? 'Възраст според HBO' : 'Най-строгата оценка';
+  return `<span class="pill age ${ageClass(n)}" title="${esc(label + ' · ' + parts.join(' · '))}">${esc(ageText(n))}</span>`;
+}
+
+function ageSources(t) {
+  const parts = [
+    t.age ? `HBO ${ageLabel(t.age)}` : '',
+    t.cert?.us ? `US ${t.cert.us}` : '',
+    t.cert?.de ? `DE ${t.cert.de}` : '',
+  ].filter(Boolean);
+  return parts.length > 1 ? parts.join(' / ') : '';
+}
+
 function imdbLink(t) {
   if (t.imdb) {
     const r = t.imdb.rating != null ? `<span class="star">★</span><b>${t.imdb.rating.toFixed(1)}</b>` : '';
@@ -179,6 +213,7 @@ function item(t) {
     t.year || '',
     TYPE_LABEL[t.type] || '',
     fmtLen(t.len, !MOVIE_TYPES.has(t.type)),
+    ageSources(t),
     (t.imdb?.genres || []).slice(0, 3).map(genreLabel).join(', '),
   ].filter(Boolean).join(' · ');
   const subsTip = (t.subs || []).length ? 'Субтитри: ' + t.subs.join(', ') : 'Без субтитри';
@@ -186,10 +221,10 @@ function item(t) {
   return `<article class="item">
     <div>
       <a class="title" href="https://www.hbomax.com${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}
-      <div class="meta">${esc(meta)}</div>
+      <div class="meta">${esc(meta)} · <a class="csm" href="https://www.commonsensemedia.org/search/${encodeURIComponent(t.orig || t.name)}" target="_blank" rel="noopener" title="Ревюта за родители в Common Sense Media">Common Sense ↗</a></div>
     </div>
     <div class="langs">
-      ${t.age ? `<span class="pill age ${ageClass(t.ageN)}" title="${esc(['Възрастово ограничение: ' + ageLabel(t.age), ...(t.warnings || [])].join(' · '))}">${esc(ageLabel(t.age))}</span>` : ''}
+      ${ageBadge(t)}
       <span class="pill${t.bgSubs ? ' ok' : ''}" title="${esc(subsTip)}">${t.bgSubs ? '✓' : '✗'} БГ суб.</span>
       ${t.bgAudio ? `<span class="pill ok" title="${esc(audioTip)}">✓ БГ аудио</span>` : ''}
     </div>
