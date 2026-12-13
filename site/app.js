@@ -135,6 +135,16 @@ function bind() {
     document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
     apply();
   }));
+  $('list').addEventListener('click', e => {
+    const b = e.target.closest('.tag');
+    if (!b) return;
+    const g = b.dataset.g, sel = $('genre');
+    if (![...sel.options].some(o => o.value === g))
+      sel.insertAdjacentHTML('beforeend', `<option value="${esc(g)}">${esc(genreLabel(g))}</option>`);
+    sel.value = sel.value === g ? '' : g;
+    apply();
+    $('count').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
   $('moreBtn').addEventListener('click', renderMore);
   new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) renderMore(); }, { rootMargin: '600px' })
     .observe($('more'));
@@ -219,14 +229,17 @@ function item(t) {
     typeLabel(t),
     fmtLen(t.len, !MOVIE_TYPES.has(t.type)),
     ageSources(t),
-    (t.imdb?.genres || []).slice(0, 3).map(genreLabel).join(', '),
   ].filter(Boolean).join(' · ');
+  const curGenre = $('genre').value;
+  const tags = (t.imdb?.genres || []).map(g =>
+    `<button type="button" class="tag${g === curGenre ? ' on' : ''}" data-g="${esc(g)}" title="${g === curGenre ? 'Махни филтъра' : 'Покажи само ' + esc(genreLabel(g))}">${esc(genreLabel(g))}</button>`).join('');
   const subsTip = (t.subs || []).length ? 'Субтитри: ' + t.subs.join(', ') : 'Без субтитри';
   const audioTip = (t.audio || []).length ? 'Аудио: ' + t.audio.join(', ') : '';
   return `<article class="item">
     <div>
       <a class="title" href="https://www.hbomax.com${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}
       <div class="meta">${esc(meta)}</div>
+      ${tags ? `<div class="tags">${tags}</div>` : ''}
     </div>
     <div class="langs">
       ${ageBadge(t)}
