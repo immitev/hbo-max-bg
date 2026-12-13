@@ -8,6 +8,16 @@ const GENRES = {
   Western: 'Уестърн', 'Reality-TV': 'Риалити', 'Talk-Show': 'Токшоу', 'Game-Show': 'Игрално шоу',
   News: 'Новини', Short: 'Кратък', Adult: 'За възрастни', 'Film-Noir': 'Ноар',
 };
+// NICAM age codes: AL = all ages, otherwise the minimum age.
+const ageNum = code => code == null ? null : code === 'AL' ? 0 : Number(code);
+const ageLabel = code => code === 'AL' ? 'Всички' : `${code}+`;
+const ageClass = n => n == null ? '' : n <= 6 ? 'age-low' : n <= 12 ? 'age-mid' : n <= 14 ? 'age-high' : 'age-adult';
+function fmtLen(min, series) {
+  if (!min) return '';
+  const h = Math.floor(min / 60), m = min % 60;
+  const txt = h ? (m ? `${h} ч ${m} мин` : `${h} ч`) : `${m} мин`;
+  return series ? `~${txt}/еп.` : txt;
+}
 const PAGE = 60;
 const NEW_DAYS = 30;
 const DAY = 86400000;
@@ -46,6 +56,8 @@ async function init() {
     t.isNew = t.firstSeen > initialAt && t.firstSeen >= newSince;
     t.score = score(t);
     t.hay = `${t.name} ${t.orig}`.toLowerCase();
+    t.ageN = ageNum(t.age);
+    t.len = t.minutes || t.imdb?.runtime || null;
   }
   S.titles = titles;
 
@@ -77,6 +89,8 @@ function readUrl() {
   $('dub').checked = p.get('dub') === '1';
   $('new').checked = p.get('new') === '1';
   if (p.get('g')) $('genre').value = p.get('g');
+  if (p.get('a')) $('age').value = p.get('a');
+  if (p.get('l')) $('len').value = p.get('l');
   if (p.get('r')) $('rating').value = p.get('r');
   if (p.get('s')) $('sort').value = p.get('s');
   document.querySelectorAll('#type button').forEach(b => b.classList.toggle('on', b.dataset.v === S.type));
@@ -90,6 +104,8 @@ function writeUrl() {
   if ($('dub').checked) p.set('dub', '1');
   if ($('new').checked) p.set('new', '1');
   if ($('genre').value) p.set('g', $('genre').value);
+  if ($('age').value) p.set('a', $('age').value);
+  if ($('len').value) p.set('l', $('len').value);
   if ($('rating').value !== '0') p.set('r', $('rating').value);
   if ($('sort').value !== 'rating') p.set('s', $('sort').value);
   const qs = p.toString();
@@ -99,7 +115,7 @@ function writeUrl() {
 function bind() {
   let timer;
   $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 120); });
-  ['bg', 'dub', 'new', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
+  ['bg', 'dub', 'new', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
   document.querySelectorAll('#type button').forEach(b => b.addEventListener('click', () => {
     S.type = b.dataset.v;
     document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
@@ -114,12 +130,16 @@ function apply() {
   const q = $('q').value.trim().toLowerCase();
   const bg = $('bg').checked, dub = $('dub').checked, fresh = $('new').checked;
   const genre = $('genre').value, minRating = Number($('rating').value), sort = $('sort').value;
+  const maxAge = $('age').value === '' ? null : Number($('age').value);
+  const [lenMin, lenMax] = $('len').value ? $('len').value.split('-').map(Number) : [null, null];
 
   const rows = S.titles.filter(t =>
     (!bg || t.bgSubs) &&
     (!dub || t.bgAudio) &&
     (!fresh || t.isNew) &&
     (S.type === 'all' || (S.type === 'movie') === MOVIE_TYPES.has(t.type)) &&
+    (maxAge == null || (t.ageN != null && t.ageN <= maxAge)) &&
+    (lenMin == null || (t.len != null && t.len > lenMin && t.len <= lenMax)) &&
     (!genre || (t.imdb?.genres || []).includes(genre)) &&
     (!minRating || (t.imdb?.rating ?? 0) >= minRating) &&
     (!q || t.hay.includes(q)));
@@ -129,6 +149,7 @@ function apply() {
     rating: (a, b) => b.score - a.score || az(a, b),
     new: (a, b) => (b.firstSeen || 0) - (a.firstSeen || 0) || b.score - a.score,
     year: (a, b) => (b.year || 0) - (a.year || 0) || b.score - a.score,
+    short: (a, b) => (a.len || 1e9) - (b.len || 1e9) || b.score - a.score,
     az,
   }[sort];
   rows.sort(cmp);
@@ -157,6 +178,7 @@ function item(t) {
     t.orig && t.orig !== t.name ? t.orig : '',
     t.year || '',
     TYPE_LABEL[t.type] || '',
+    fmtLen(t.len, !MOVIE_TYPES.has(t.type)),
     (t.imdb?.genres || []).slice(0, 3).map(genreLabel).join(', '),
   ].filter(Boolean).join(' · ');
   const subsTip = (t.subs || []).length ? 'Субтитри: ' + t.subs.join(', ') : 'Без субтитри';
@@ -167,6 +189,7 @@ function item(t) {
       <div class="meta">${esc(meta)}</div>
     </div>
     <div class="langs">
+      ${t.age ? `<span class="pill age ${ageClass(t.ageN)}" title="${esc(['Възрастово ограничение: ' + ageLabel(t.age), ...(t.warnings || [])].join(' · '))}">${esc(ageLabel(t.age))}</span>` : ''}
       <span class="pill${t.bgSubs ? ' ok' : ''}" title="${esc(subsTip)}">${t.bgSubs ? '✓' : '✗'} БГ суб.</span>
       ${t.bgAudio ? `<span class="pill ok" title="${esc(audioTip)}">✓ БГ аудио</span>` : ''}
     </div>

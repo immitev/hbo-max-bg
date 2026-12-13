@@ -63,9 +63,9 @@ async function enrich(titles) {
 
   console.log(`Reading title.basics for ${wanted.size} title keys…`);
   await eachLine('title.basics.tsv.gz', c => {
-    const [tconst, type, primary, original, , start, , , genres] = c;
+    const [tconst, type, primary, original, , start, , runtime, genres] = c;
     if (!MOVIE_TYPES.has(type) && !SERIES_TYPES.has(type)) return;
-    const cand = { tconst, type, year: start === '\\N' ? null : Number(start), genres: genres === '\\N' ? [] : genres.split(',') };
+    const cand = { tconst, type, year: start === '\\N' ? null : Number(start), genres: genres === '\\N' ? [] : genres.split(','), runtime: runtime === '\\N' ? null : Number(runtime) };
     const seen = new Set();
     for (const k of [norm(primary), norm(original)]) {
       if (seen.has(k)) continue;
@@ -116,7 +116,7 @@ async function enrich(titles) {
     else how = 'none';
 
     stats[how]++;
-    if (best) t.imdb = { id: best.tconst, rating: best.rating, votes: best.votes, genres: best.genres };
+    if (best) t.imdb = { id: best.tconst, rating: best.rating, votes: best.votes, genres: best.genres, runtime: best.runtime };
   }
   console.log(`IMDb matches: ${titles.length - stats.none}/${titles.length}`, stats);
 }

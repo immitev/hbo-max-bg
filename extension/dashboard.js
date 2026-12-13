@@ -8,6 +8,9 @@ const TYPE_LABEL = {
 const MOVIE_TYPES = new Set(['MOVIE', 'STANDALONE']);
 
 const $ = id => document.getElementById(id);
+// NICAM age codes: AL = all ages, otherwise the minimum age.
+const ageNum = code => code == null ? null : code === 'AL' ? 0 : Number(code) || null;
+const ageLabel = code => code == null ? '' : code === 'AL' ? 'Всички' : `${code}+`;
 const state = { titles: {}, scans: [], sort: { key: 'firstSeen', desc: true } };
 
 const fmtDate = ts => ts ? new Date(ts).toLocaleDateString('bg-BG') : '';
@@ -99,7 +102,7 @@ function filtered() {
     if (type === 'series' && MOVIE_TYPES.has(t.type)) return false;
     if (q && !(`${t.name} ${t.orig}`.toLowerCase().includes(q))) return false;
     return true;
-  }).map(t => ({ ...t, isNew: newSet.has(t.id), gone: t.lastSeen !== at }));
+  }).map(t => ({ ...t, ageNum: ageNum(t.age), isNew: newSet.has(t.id), gone: t.lastSeen !== at }));
 
   const { key, desc } = state.sort;
   const dir = desc ? -1 : 1;
@@ -147,6 +150,8 @@ function renderTable() {
     cell(tr, t.orig && t.orig !== t.name ? t.orig : '', 'orig');
     cell(tr, TYPE_LABEL[t.type] || t.type || '');
     cell(tr, t.year || '', 'num');
+    cell(tr, ageLabel(t.age), 'c').title = (t.warnings || []).join(', ');
+    cell(tr, t.minutes || '', 'num');
     const known = t.hasLangInfo !== false;
     yesNo(tr, t.bgSubs, known, t.subs);
     yesNo(tr, t.bgAudio, known, t.audio);
@@ -187,9 +192,9 @@ function exportCsv() {
     return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const lines = [
-    ['Заглавие', 'Оригинално заглавие', 'Тип', 'Година', 'БГ субтитри', 'БГ аудио', 'Субтитри', 'Аудио', 'Открито', 'Връзка'],
+    ['Заглавие', 'Оригинално заглавие', 'Тип', 'Година', 'Възраст', 'Минути', 'БГ субтитри', 'БГ аудио', 'Субтитри', 'Аудио', 'Открито', 'Връзка'],
     ...rows.map(t => [
-      t.name, t.orig, TYPE_LABEL[t.type] || t.type, t.year,
+      t.name, t.orig, TYPE_LABEL[t.type] || t.type, t.year, ageLabel(t.age), t.minutes,
       t.bgSubs ? 'да' : 'не', t.bgAudio ? 'да' : 'не',
       (t.subs || []).join(', '), (t.audio || []).join(', '),
       fmtDate(t.firstSeen), 'https://www.hbomax.com' + t.url,
@@ -219,7 +224,7 @@ $('schedule').addEventListener('change', async e => {
 $('csv').addEventListener('click', exportCsv);
 document.querySelectorAll('th[data-sort]').forEach(th => th.addEventListener('click', () => {
   const key = th.dataset.sort;
-  state.sort = { key, desc: state.sort.key === key ? !state.sort.desc : ['firstSeen', 'year', 'bgSubs', 'bgAudio'].includes(key) };
+  state.sort = { key, desc: state.sort.key === key ? !state.sort.desc : ['firstSeen', 'year', 'bgSubs', 'bgAudio', 'minutes'].includes(key) };
   renderTable();
 }));
 

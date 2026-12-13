@@ -30,6 +30,21 @@
         <label class="chk"><input id="bg" type="checkbox" checked> БГ субтитри</label>
         <label class="chk"><input id="dub" type="checkbox"> БГ дублаж</label>
         <label class="chk"><input id="new" type="checkbox"> Нови (30 дни)</label>
+        <select id="age" title="Възрастово ограничение (NICAM)">
+          <option value="">Всякаква възраст</option>
+          <option value="0">За всички възрасти</option>
+          <option value="6">До 6+</option>
+          <option value="9">До 9+</option>
+          <option value="12">До 12+</option>
+          <option value="14">До 14+</option>
+          <option value="16">До 16+</option>
+        </select>
+        <select id="len" title="При сериалите: дължина на епизод">
+          <option value="">Всякаква дължина</option>
+          <option value="0-90">До 1 ч 30 мин</option>
+          <option value="0-120">До 2 ч</option>
+          <option value="120-999">Над 2 ч</option>
+        </select>
         <select id="genre"><option value="">Всички жанрове</option></select>
         <select id="rating">
           <option value="0">Всякакъв рейтинг</option>
@@ -41,6 +56,7 @@
           <option value="rating">Сортирай: IMDb рейтинг</option>
           <option value="new">Сортирай: нови първо</option>
           <option value="year">Сортирай: година</option>
+          <option value="short">Сортирай: най-кратки</option>
           <option value="az">Сортирай: А–Я</option>
         </select>
         <span id="count" class="count"></span>
@@ -55,7 +71,7 @@
   </main>
 
   <footer class="wrap foot">
-    <p>Неофициален проект, който не е свързан с HBO Max или Warner Bros. Discovery. Данните се събират автоматично всяка седмица и може да не са пълни. При сериалите езиците са взети от първия епизод.</p>
+    <p>Неофициален проект, който не е свързан с HBO Max или Warner Bros. Discovery. Данните се събират автоматично всяка седмица и може да не са пълни. При сериалите езиците и продължителността са взети от първия епизод. Възрастовите ограничения са по системата NICAM, която ползва HBO Max в България.</p>
     <p>Information courtesy of IMDb (<a href="https://www.imdb.com">https://www.imdb.com</a>). Used with permission. Връзките с IMDb са подбрани автоматично по заглавие и година. Ако няма сигурно съвпадение, връзката води към търсене в IMDb.</p>
     <p><a href="https://github.com/immitev/hbo-max-bg">Код в GitHub</a></p>
   </footer>

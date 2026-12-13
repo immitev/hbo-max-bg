@@ -30,6 +30,9 @@ function buildExport(titles, scans) {
       bgAudio: !!t.bgAudio,
       subs: t.subs || [],
       audio: t.audio || [],
+      age: t.age || null,
+      warnings: t.warnings || [],
+      minutes: t.minutes || null,
       firstSeen: t.firstSeen,
     }));
   const head = {

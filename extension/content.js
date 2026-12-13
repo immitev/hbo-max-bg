@@ -212,6 +212,16 @@
     const a = (s && s.attributes) || {};
     const subs = (edit && edit.attributes.subtitles) || [];
     const audio = (edit && edit.attributes.audioTracks) || [];
+    // Age rating (NICAM: AL, 6, 9, 12, 14, 16, 18). The title's own rating covers all seasons;
+    // fall back to the episode's.
+    const refs = rel => (rel && rel.data) || [];
+    const ratingOf = obj => {
+      const r = obj && refs(obj.relationships && obj.relationships.ratings).map(x => idx.get('contentRating:' + x.id)).find(Boolean);
+      return r ? r.attributes.code : null;
+    };
+    const warnings = s ? refs(s.relationships && s.relationships.ratingDescriptors)
+      .map(x => idx.get('contentDescriptor:' + x.id)).filter(Boolean).map(x => x.attributes.code) : [];
+    const ms = edit && edit.attributes.duration;
     return {
       name: a.name || '',
       orig: a.originalName || '',
@@ -221,6 +231,9 @@
       bgSubs: subs.some(x => BG.test(x)),
       bgAudio: audio.some(x => BG.test(x)),
       hasLangInfo: !!edit,
+      age: ratingOf(s) || ratingOf(v),
+      warnings,
+      minutes: ms ? Math.round(ms / 60000) : null,
     };
   }
 
