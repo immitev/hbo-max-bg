@@ -51,6 +51,7 @@
         <label class="chk"><input id="bg" type="checkbox"> <span class="leg"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 15h4M14 15h3M7 11h2M12 11h5"/></svg></span> БГ субтитри</label>
         <label class="chk"><input id="new" type="checkbox"> Нови (30 дни)</label>
         <label class="chk" title="Изтичат от HBO Max до 30 дни"><input id="soon" type="checkbox"> Изтичат скоро</label>
+        <span class="age-grp">
         <select id="age" title="Възрастово ограничение (NICAM)">
           <option value="">Всякаква възраст</option>
           <option value="0">За всички възрасти</option>
@@ -60,10 +61,8 @@
           <option value="14">До 14+</option>
           <option value="16">До 16+</option>
         </select>
-        <select id="ageSrc" title="Чия оценка за възраст да се ползва">
-          <option value="max">по най-строгата оценка</option>
-          <option value="hbo">само по HBO</option>
-        </select>
+        <label class="chk" title="Отметнато: само оценката на HBO. Иначе най-строгата от HBO, САЩ и Германия."><input id="ageSrc" type="checkbox"> само HBO</label>
+        </span>
         <select id="len" title="При сериалите: дължина на епизод">
           <option value="">Всякаква дължина</option>
           <option value="0-90">До 1 ч 30 мин</option>

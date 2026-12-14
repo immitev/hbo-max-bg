@@ -115,7 +115,7 @@ function readUrl() {
   $('orig').checked = p.get('o') === '1';
   if (p.get('g')) $('genre').value = p.get('g');
   if (p.get('a')) $('age').value = p.get('a');
-  if (p.get('as')) $('ageSrc').value = p.get('as');
+  $('ageSrc').checked = p.get('as') === 'hbo';
   if (p.get('l')) $('len').value = p.get('l');
   if (p.get('r')) $('rating').value = p.get('r');
   if (p.get('s')) $('sort').value = p.get('s');
@@ -133,7 +133,7 @@ function writeUrl() {
   if ($('orig').checked) p.set('o', '1');
   if ($('genre').value) p.set('g', $('genre').value);
   if ($('age').value) p.set('a', $('age').value);
-  if ($('ageSrc').value !== 'max') p.set('as', $('ageSrc').value);
+  if ($('ageSrc').checked) p.set('as', 'hbo');
   if ($('len').value) p.set('l', $('len').value);
   if ($('rating').value !== '0') p.set('r', $('rating').value);
   if ($('sort').value !== 'rating') p.set('s', $('sort').value);
@@ -198,7 +198,7 @@ function apply() {
   const bg = $('bg').checked, dub = $('dub').checked, orig = $('orig').checked, fresh = $('new').checked, soon = $('soon').checked;
   const genre = $('genre').value, minRating = Number($('rating').value), sort = $('sort').value;
   const maxAge = $('age').value === '' ? null : Number($('age').value);
-  S.ageSrc = $('ageSrc').value;
+  S.ageSrc = $('ageSrc').checked ? 'hbo' : 'max';
   const [lenMin, lenMax] = $('len').value ? $('len').value.split('-').map(Number) : [null, null];
 
   const rows = S.titles.filter(t =>
