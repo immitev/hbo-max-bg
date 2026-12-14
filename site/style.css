@@ -98,6 +98,8 @@ select { cursor: pointer; }
 .foot a { color: var(--muted); text-decoration: none; }
 .foot a:hover { color: var(--text); }
 .gh { display: inline-flex; align-items: center; gap: 6px; }
+.foot-bar > * { white-space: nowrap; }
+.about h2:focus { outline: none; }
 .credits { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .credits img { display: block; }
 .about-btn { padding: 4px 12px; font-size: 13px; cursor: pointer; }
@@ -137,6 +139,8 @@ select { cursor: pointer; }
   .controls.open { max-height: 85vh; overflow-y: auto; }
   .filters .chk { flex: 1 1 calc(50% - 5px); }
   .filters select { flex: 1 1 calc(50% - 5px); min-width: 0; }
+  .hide-sm { display: none; }
+  .foot-bar { gap: 12px; }
 }
 
 .pill.age { font-weight: 700; min-width: 52px; text-align: center; }
