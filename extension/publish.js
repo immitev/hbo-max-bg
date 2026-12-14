@@ -36,6 +36,7 @@ function buildExport(titles, scans) {
       img: t.img || null,
       imgKind: t.imgKind || null,
       until: t.until || null,
+      added: t.added || null,
       firstSeen: t.firstSeen,
     }));
   const head = {

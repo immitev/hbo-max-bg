@@ -60,9 +60,11 @@ async function init() {
     return;
   }
   const initialAt = Math.min(...titles.map(t => t.firstSeen || Infinity));
-  const newSince = (data.updatedAt || Date.now()) - NEW_DAYS * DAY;
+  const now = Date.now(), newSince = now - NEW_DAYS * DAY;
   for (const t of titles) {
-    t.isNew = t.firstSeen > initialAt && t.firstSeen >= newSince;
+    // HBO's own date the title became available; older data only has the scan that first saw it.
+    t.addedAt = t.added ? Date.parse(t.added) : (t.firstSeen > initialAt ? t.firstSeen : null);
+    t.isNew = t.addedAt != null && t.addedAt >= newSince && t.addedAt <= now;
     t.score = score(t);
     t.hay = `${t.name} ${t.orig}`.toLowerCase();
     t.ageHbo = ageNum(t.age);
@@ -215,7 +217,7 @@ function apply() {
   const az = (a, b) => (a.name || '').localeCompare(b.name || '', 'bg');
   const cmp = {
     rating: (a, b) => b.score - a.score || az(a, b),
-    new: (a, b) => (b.firstSeen || 0) - (a.firstSeen || 0) || b.score - a.score,
+    new: (a, b) => (b.addedAt <= Date.now() ? b.addedAt : 0) - (a.addedAt <= Date.now() ? a.addedAt : 0) || b.score - a.score,
     year: (a, b) => (b.year || 0) - (a.year || 0) || b.score - a.score,
     short: (a, b) => (a.len || 1e9) - (b.len || 1e9) || b.score - a.score,
     leaving: (a, b) => (a.left ?? 1e9) - (b.left ?? 1e9) || b.score - a.score,
@@ -303,7 +305,7 @@ function item(t) {
   return `<article class="item">
     <a class="poster" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${poster}</a>
     <div class="main">
-      <a class="title" href="${href}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}${leavingBadge(t)}
+      <a class="title" href="${href}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? `<span class="badge-new" title="Добавено в HBO Max на ${fmtDate(t.addedAt)}">ново</span>` : ''}${leavingBadge(t)}
       <div class="meta">${esc(meta)}</div>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
     </div>

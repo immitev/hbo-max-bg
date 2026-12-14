@@ -242,6 +242,8 @@
       minutes: ms ? Math.round(ms / 60000) : null,
       img: img ? img.attributes.src : null,
       // Last day it can be played under the current licence. Far-future placeholders (2099…) mean no planned end.
+      // When HBO Max added the title (for the "new" filter).
+      added: a.firstAvailableDate || null,
       until: (!trailer && edit && edit.attributes.playableEnd) || null,
       trailerOnly: trailer,
       imgKind: img ? img.attributes.kind : null,
