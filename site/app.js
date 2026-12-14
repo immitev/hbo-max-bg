@@ -84,15 +84,11 @@ async function init() {
 
   const bg = titles.filter(t => t.bgSubs).length;
   const dub = titles.filter(t => t.bgAudio).length;
-  const fresh = titles.filter(t => t.isNew).length;
   const bgo = titles.filter(t => t.bgOrig).length;
-  const soon = titles.filter(t => t.left != null && t.left <= SOON_DAYS).length;
   $('summary').innerHTML =
     `Обновено на <b>${esc(fmtDate(data.updatedAt))}</b> · <b>${titles.length}</b> заглавия, ` +
     `<b>${bg}</b> с български субтитри и <b>${dub}</b> с български дублаж` +
-    (bgo ? `, <b>${bgo}</b> български продукции` : '') +
-    (fresh ? ` · <b>${fresh}</b> нови през последните ${NEW_DAYS} дни` : '') +
-    (soon ? ` · <b>${soon}</b> изтичат до ${SOON_DAYS} дни` : '');
+    (bgo ? `, <b>${bgo}</b> български продукции` : '');
 
   const genreCount = {};
   titles.forEach(t => (t.imdb?.genres || []).forEach(g => { genreCount[g] = (genreCount[g] || 0) + 1; }));
