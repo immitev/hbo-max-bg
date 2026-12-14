@@ -20,6 +20,7 @@ const imdbDir = argDir > 0 ? process.argv[argDir + 1] : null;
 
 const MOVIE_TYPES = new Set(['movie', 'tvMovie', 'tvSpecial', 'video', 'short', 'tvShort']);
 const SERIES_TYPES = new Set(['tvSeries', 'tvMiniSeries']);
+const SHORT_TYPES = new Set(['short', 'tvShort']);
 const TYPE_RANK = { movie: 0, tvSeries: 0, tvMiniSeries: 1, tvMovie: 1, tvSpecial: 2, video: 3, short: 4, tvShort: 5 };
 
 export function norm(s) {
@@ -34,11 +35,22 @@ export function norm(s) {
 
 const isLatin = s => /[a-z]/i.test(s || '');
 
+// HBO marks some versions in the name; IMDb lists only the work itself.
+const dropEdition = s => String(s || '')
+  .replace(/\s*\((?:with|с)\s+ASL\)\s*$/i, '')
+  .replace(/\s*\(?(?:extended edition|удължена версия)\)?\s*$/i, '');
+
+// Title keys to look up, each with whether it is a Bulgarian (Cyrillic) name. A Bulgarian name
+// may only match a title's own name or its Bulgarian alternate title, not e.g. a Russian one.
 function keysFor(t) {
-  const keys = new Set();
-  if (t.orig) keys.add(norm(t.orig));
-  if (isLatin(t.name)) keys.add(norm(t.name));
-  return [...keys].filter(Boolean);
+  const keys = new Map();
+  for (const s of [t.orig, t.name]) {
+    for (const v of [s, dropEdition(s)]) {
+      const k = norm(v);
+      if (k && !keys.has(k)) keys.set(k, !isLatin(v));
+    }
+  }
+  return [...keys].map(([k, bg]) => ({ k, bg }));
 }
 
 async function openTsv(name) {
@@ -59,19 +71,29 @@ async function eachLine(name, fn) {
 
 async function enrich(titles) {
   const wanted = new Map(); // normalized title -> candidates[]
-  for (const t of titles) for (const k of keysFor(t)) wanted.set(k, []);
+  for (const t of titles) for (const { k } of keysFor(t)) wanted.set(k, []);
 
-  console.log(`Reading title.basics for ${wanted.size} title keys…`);
+  // HBO's English name is often only an alternate title in IMDb (e.g. the Bulgarian series
+  // "Вина" is "The Grapes of Guilt" only as its title for Bulgaria), so read those too.
+  console.log(`Reading title.akas for ${wanted.size} title keys…`);
+  const akaHits = new Map(); // tconst -> [{ k, region }]
+  await eachLine('title.akas.tsv.gz', ([tconst, , title, region]) => {
+    const k = norm(title);
+    if (!wanted.has(k)) return;
+    const hits = akaHits.get(tconst) || [];
+    if (!hits.some(h => h.k === k && h.region === region)) hits.push({ k, region });
+    akaHits.set(tconst, hits);
+  });
+
+  console.log(`Reading title.basics…`);
   await eachLine('title.basics.tsv.gz', c => {
     const [tconst, type, primary, original, , start, , runtime, genres] = c;
     if (!MOVIE_TYPES.has(type) && !SERIES_TYPES.has(type)) return;
     const cand = { tconst, type, year: start === '\\N' ? null : Number(start), genres: genres === '\\N' ? [] : genres.split(','), runtime: runtime === '\\N' ? null : Number(runtime) };
-    const seen = new Set();
-    for (const k of [norm(primary), norm(original)]) {
-      if (seen.has(k)) continue;
-      seen.add(k);
-      const list = wanted.get(k);
-      if (list) list.push(cand);
+    const own = new Set([norm(primary), norm(original)]);
+    for (const k of own) wanted.get(k)?.push({ ...cand, aka: null });
+    for (const h of akaHits.get(tconst) || []) {
+      if (!own.has(h.k)) wanted.get(h.k)?.push({ ...cand, aka: h.region });
     }
   });
 
@@ -86,8 +108,10 @@ async function enrich(titles) {
   const byYear = t => (a, b) =>
     Math.abs(a.year - t.year) - Math.abs(b.year - t.year) ||
     (TYPE_RANK[a.type] ?? 9) - (TYPE_RANK[b.type] ?? 9) ||
+    (a.aka !== null) - (b.aka !== null) ||
     b.votes - a.votes;
   const byVotes = (a, b) => b.votes - a.votes;
+  const sole = list => list.length === 1 && list[0].votes >= 20 ? list[0] : null;
 
   // A clearly dominant title: enough votes and far more than the runner-up.
   const dominant = list => {
@@ -95,24 +119,37 @@ async function enrich(titles) {
     return a && a.votes >= 1000 && (!b || a.votes >= 10 * b.votes) ? a : null;
   };
 
-  const stats = { year: 0, crossType: 0, dominant: 0, none: 0 };
+  const stats = { year: 0, crossType: 0, dominant: 0, single: 0, none: 0 };
   for (const t of titles) {
     const series = !['MOVIE', 'STANDALONE'].includes(t.type);
     const allowed = series ? SERIES_TYPES : MOVIE_TYPES;
     const all = new Map();
-    for (const k of keysFor(t)) for (const c of wanted.get(k) || []) all.set(c.tconst, c);
-    const cands = [...all.values()].map(c => ({ ...c, ...(ratings.get(c.tconst) || { rating: null, votes: 0 }) }));
-    const sameType = cands.filter(c => allowed.has(c.type));
+    for (const { k, bg } of keysFor(t)) {
+      for (const c of wanted.get(k) || []) {
+        if (bg && c.aka !== null && c.aka !== 'BG') continue;
+        const prev = all.get(c.tconst);
+        if (!prev || (prev.aka !== null && c.aka === null)) all.set(c.tconst, c);
+      }
+    }
+    const cands = [...all.values()].map(c => ({ ...c, ...(ratings.get(c.tconst) || { rating: null, votes: 0 }) }))
+      // A feature-length HBO title is not an IMDb short of the same name.
+      .filter(c => !(t.minutes > 45 && SHORT_TYPES.has(c.type)));
+    const own = cands.filter(c => c.aka === null), aka = cands.filter(c => c.aka !== null);
+    const same = list => list.filter(c => allowed.has(c.type));
     const near = list => t.year ? list.filter(c => c.year && Math.abs(c.year - t.year) <= 1).sort(byYear(t)) : [];
 
+    // The title's own name always wins over an alternate title; alternate titles are used
+    // only in the safest steps.
     let best, how;
     // 1. Same kind (film/series), premiere year within ±1.
-    if ((best = near(sameType)[0])) how = 'year';
+    if ((best = near(same(own))[0] || near(same(aka))[0])) how = 'year';
     // 2. Other kind (e.g. HBO "miniseries" that IMDb lists as a film), same year, some votes.
-    else if ((best = near(cands).find(c => c.votes >= 100))) how = 'crossType';
+    else if ((best = near(own).find(c => c.votes >= 100))) how = 'crossType';
     // 3. HBO often gives the date it added a series instead of its premiere: take a dominant
     //    title of the same kind that premiered no later than that.
-    else if ((best = dominant(sameType.filter(c => !t.year || (c.year && c.year <= t.year))))) how = 'dominant';
+    else if ((best = dominant(same(own).filter(c => !t.year || (c.year && c.year <= t.year))))) how = 'dominant';
+    // 4. No year from HBO and only one title of the same kind under that name.
+    else if (!t.year && (best = sole(same(own)) || (!same(own).length && sole(same(aka))))) how = 'single';
     else how = 'none';
 
     stats[how]++;
