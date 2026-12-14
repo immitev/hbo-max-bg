@@ -323,4 +323,11 @@ function renderMore() {
   $('more').hidden = S.shown >= S.rows.length;
 }
 
+// "За сайта": the notes and data credits in a dialog; a click outside it closes it.
+$('aboutBtn').addEventListener('click', () => $('about').showModal());
+$('about').addEventListener('click', e => {
+  const r = $('about').getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('about').close();
+});
+
 init();

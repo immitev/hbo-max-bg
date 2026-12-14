@@ -92,8 +92,23 @@ select { cursor: pointer; }
 .empty { color: var(--muted); padding: 32px 0; text-align: center; }
 .more { text-align: center; padding: 8px 0 24px; }
 .more button { cursor: pointer; padding: 9px 20px; }
-.foot { color: var(--muted); font-size: 13px; padding-top: 16px; padding-bottom: 40px; border-top: 1px solid var(--line); }
-.foot a { color: var(--text); }
+.foot { position: sticky; bottom: 0; z-index: 5; background: rgba(15, 14, 19, .94); backdrop-filter: blur(6px);
+  border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.foot-bar { display: flex; align-items: center; gap: 16px; padding-top: 8px; padding-bottom: 8px; }
+.foot a { color: var(--muted); text-decoration: none; }
+.foot a:hover { color: var(--text); }
+.gh { display: inline-flex; align-items: center; gap: 6px; }
+.credits { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.credits img { display: block; }
+.about-btn { padding: 4px 12px; font-size: 13px; cursor: pointer; }
+.about { max-width: 560px; width: calc(100% - 32px); max-height: 85vh; overflow-y: auto; padding: 20px 24px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; line-height: 1.55; }
+.about::backdrop { background: rgba(0, 0, 0, .6); }
+.about h2 { margin: 0 0 8px; font-size: 18px; }
+.about p { color: var(--muted); }
+.about a { color: var(--text); }
+.about-x { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 8px; }
+.about-x:hover { color: var(--text); }
 
 @media (max-width: 640px) {
   .wrap { padding: 0 14px; }
