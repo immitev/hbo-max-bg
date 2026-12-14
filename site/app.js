@@ -70,8 +70,10 @@ async function init() {
     t.ageHbo = ageNum(t.age);
     t.ageUs = t.cert?.us != null ? US_AGE[t.cert.us] ?? null : null;
     t.ageDe = t.cert?.de != null ? Number(t.cert.de) : null;
-    const ages = [t.ageHbo, t.ageUs, t.ageDe].filter(n => n != null);
-    t.ageMax = ages.length ? Math.max(...ages) : null;
+    // Age by TMDB: the stricter of the US and German ratings; HBO's own rating only when TMDB has none.
+    const tmdb = [t.ageUs, t.ageDe].filter(n => n != null);
+    t.ageTmdb = tmdb.length ? Math.max(...tmdb) : null;
+    t.ageSrc = t.ageTmdb != null ? 'tmdb' : 'hbo';
     t.len = t.minutes || t.imdb?.runtime || null;
     t.kind = kindOf(t);
     // Days left before the title leaves HBO Max; null when there is no end within ~10 years (2099 placeholders).
@@ -115,7 +117,6 @@ function readUrl() {
   $('orig').checked = p.get('o') === '1';
   if (p.get('g')) $('genre').value = p.get('g');
   if (p.get('a')) $('age').value = p.get('a');
-  $('ageSrc').checked = p.get('as') === 'hbo';
   if (p.get('l')) $('len').value = p.get('l');
   if (p.get('r')) $('rating').value = p.get('r');
   if (p.get('s')) $('sort').value = p.get('s');
@@ -133,7 +134,6 @@ function writeUrl() {
   if ($('orig').checked) p.set('o', '1');
   if ($('genre').value) p.set('g', $('genre').value);
   if ($('age').value) p.set('a', $('age').value);
-  if ($('ageSrc').checked) p.set('as', 'hbo');
   if ($('len').value) p.set('l', $('len').value);
   if ($('rating').value !== '0') p.set('r', $('rating').value);
   if ($('sort').value !== 'rating') p.set('s', $('sort').value);
@@ -144,7 +144,7 @@ function writeUrl() {
 function bind() {
   let timer;
   $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 120); });
-  ['bg', 'dub', 'orig', 'new', 'soon', 'age', 'ageSrc', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
+  ['bg', 'dub', 'orig', 'new', 'soon', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
   document.querySelectorAll('#type button').forEach(b => b.addEventListener('click', () => {
     S.type = b.dataset.v;
     document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
@@ -198,7 +198,6 @@ function apply() {
   const bg = $('bg').checked, dub = $('dub').checked, orig = $('orig').checked, fresh = $('new').checked, soon = $('soon').checked;
   const genre = $('genre').value, minRating = Number($('rating').value), sort = $('sort').value;
   const maxAge = $('age').value === '' ? null : Number($('age').value);
-  S.ageSrc = $('ageSrc').checked ? 'hbo' : 'max';
   const [lenMin, lenMax] = $('len').value ? $('len').value.split('-').map(Number) : [null, null];
 
   const rows = S.titles.filter(t =>
@@ -238,7 +237,7 @@ function apply() {
   writeUrl();
 }
 
-const ageOf = t => S.ageSrc === 'hbo' ? t.ageHbo : t.ageMax;
+const ageOf = t => t.ageTmdb ?? t.ageHbo;
 
 function ageBadge(t) {
   const n = ageOf(t);
@@ -249,7 +248,7 @@ function ageBadge(t) {
     t.cert?.de ? `Германия (FSK): ${t.cert.de}` : '',
     (t.warnings || []).length ? `Съдържание: ${t.warnings.join(', ')}` : '',
   ].filter(Boolean);
-  const label = S.ageSrc === 'hbo' ? 'Възраст според HBO' : 'Най-строгата оценка';
+  const label = t.ageSrc === 'tmdb' ? 'Възраст по TMDB' : 'Възраст по HBO (няма в TMDB)';
   return `<span class="pill age ${ageClass(n)}" title="${esc(label + ' · ' + parts.join(' · '))}">${esc(ageText(n))}</span>`;
 }
 
