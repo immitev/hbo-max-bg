@@ -45,6 +45,11 @@ function score(t) {
   return (v / (v + m)) * t.imdb.rating + (m / (v + m)) * C;
 }
 
+// Google Analytics event; quietly does nothing when GA is blocked.
+function track(name, params) {
+  try { if (window.gtag) gtag('event', name, params); } catch (e) { /* ignore */ }
+}
+
 async function init() {
   let data;
   try {
@@ -81,6 +86,7 @@ async function init() {
     t.left = end > Date.now() && end - Date.now() < 3650 * DAY ? Math.floor((end - Date.now()) / DAY) : null;
   }
   S.titles = titles;
+  S.byUrl = new Map(titles.map(t => [t.url, t]));
 
   const bg = titles.filter(t => t.bgSubs).length;
   const dub = titles.filter(t => t.bgAudio).length;
@@ -97,6 +103,8 @@ async function init() {
     .sort((a, b) => genreLabel(a).localeCompare(genreLabel(b), 'bg'))
     .forEach(g => $('genre').insertAdjacentHTML('beforeend', `<option value="${esc(g)}">${esc(genreLabel(g))}</option>`));
 
+  // Arrived on a link with filters in it (shared on Facebook etc.).
+  if (location.search.length > 1) track('shared_link', { params: location.search.slice(1, 101) });
   readUrl();
   bind();
   apply();
@@ -138,10 +146,25 @@ function writeUrl() {
 }
 
 function bind() {
-  let timer;
-  $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(apply, 120); });
-  ['bg', 'dub', 'orig', 'new', 'soon', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', apply));
+  let timer, searchTimer, lastSearch = '';
+  $('q').addEventListener('input', () => {
+    clearTimeout(timer); timer = setTimeout(apply, 120);
+    // Report the search once the user stops typing, not on every keystroke.
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      const q = $('q').value.trim();
+      if (!q || q === lastSearch) return;
+      lastSearch = q;
+      track('search', { search_term: q.slice(0, 100), results: S.rows.length });
+    }, 1500);
+  });
+  ['bg', 'dub', 'orig', 'new', 'soon', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', () => {
+    apply();
+    const el = $(id);
+    track('filter', { filter: id, value: el.type === 'checkbox' ? (el.checked ? 'on' : 'off') : (el.value || 'all') });
+  }));
   document.querySelectorAll('#type button').forEach(b => b.addEventListener('click', () => {
+    track('filter', { filter: 'type', value: b.dataset.v });
     S.type = b.dataset.v;
     document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
     apply();
@@ -177,8 +200,20 @@ function bind() {
     if (![...sel.options].some(o => o.value === g))
       sel.insertAdjacentHTML('beforeend', `<option value="${esc(g)}">${esc(genreLabel(g))}</option>`);
     sel.value = sel.value === g ? '' : g;
+    track('genre_tag', { genre: g, value: sel.value ? 'on' : 'off' });
     apply();
     scrollTo({ top: $('list').getBoundingClientRect().top + scrollY - $('controls').offsetHeight - 8, behavior: 'smooth' });
+  });
+  // Clicks that leave the site: the title in HBO Max, IMDb, Common Sense.
+  $('list').addEventListener('click', e => {
+    const a = e.target.closest('a');
+    const t = a && S.byUrl.get(a.closest('.item')?.dataset.u);
+    if (!t) return;
+    const title = (t.name || t.orig || '').slice(0, 100);
+    if (a.matches('.poster, .title'))
+      track('open_title', { title, dub: t.bgAudio ? 'yes' : 'no', bg_subs: t.bgSubs ? 'yes' : 'no', from: a.matches('.poster') ? 'poster' : 'title' });
+    else if (a.matches('.imdb')) track('imdb_click', { title, matched: a.matches('.search') ? 'no' : 'yes' });
+    else if (a.matches('.csm')) track('csm_click', { title });
   });
   $('filtersBtn').addEventListener('click', () => {
     const open = $('controls').classList.toggle('open');
@@ -297,7 +332,7 @@ function item(t) {
   const poster = t.img
     ? `<img src="${esc(t.img)}?w=96&amp;f=webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
     : '';
-  return `<article class="item">
+  return `<article class="item" data-u="${esc(t.url)}">
     <a class="poster" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${poster}</a>
     <div class="main">
       <a class="title" href="${href}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>${t.isNew ? `<span class="badge-new" title="Добавено в HBO Max на ${fmtDate(t.addedAt)}">ново</span>` : ''}${leavingBadge(t)}
@@ -324,7 +359,7 @@ function renderMore() {
 }
 
 // "За сайта": the notes and data credits in a dialog; a click outside it closes it.
-$('aboutBtn').addEventListener('click', () => $('about').showModal());
+$('aboutBtn').addEventListener('click', () => { $('about').showModal(); track('about_open'); });
 $('about').addEventListener('click', e => {
   const r = $('about').getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('about').close();
