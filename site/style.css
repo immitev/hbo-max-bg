@@ -26,9 +26,12 @@ a { color: inherit; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
 
 .top { padding: 32px 0 18px; }
-.top h1 { margin: 0; font-size: clamp(22px, 3.4vw, 32px); font-weight: 700; letter-spacing: -0.01em; }
+/* "HBO Max" leads; the tagline follows on the same line, or below it on a phone. */
+.top h1 { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; row-gap: 2px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+.top h1 .brand { font-size: clamp(34px, 5.6vw, 52px); letter-spacing: -0.02em; }
+.top h1 .tagline { font-size: clamp(19px, 2.6vw, 26px); font-weight: 700; white-space: nowrap; }
 .top h1 .mx { color: var(--accent); }
-.summary { margin: 8px 0 0; color: var(--muted); }
+.summary { margin: 10px 0 0; color: var(--muted); }
 .summary b { color: var(--text); font-weight: 600; }
 /* "Updated" chip after the counts; the tooltip opens on hover, and on tap (focus) on a phone. */
 .upd { position: relative; display: inline; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; color: var(--muted);

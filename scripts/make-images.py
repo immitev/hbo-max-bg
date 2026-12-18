@@ -54,17 +54,24 @@ def audio_icon(d, x, y, s, color):
     d.arc((x + 9.5 * k, y + 5.5 * k, x + 22.5 * k, y + 18.5 * k), -60, 60, fill=color, width=w)
 
 
-def chip(d, x, y, label, draw_icon, f, h=64):
+def chip(d, x, y, label, icon_w, draw_icon, f, h=60):
+    """A rounded chip with an icon (drawn by draw_icon(x, y, h)) and a label; returns its right edge."""
     tw = d.textlength(label, font=f)
-    icon_w = 84 if draw_icon is flag_badge else 40
-    w = 28 + icon_w + 14 + tw + 30
+    w = 22 + icon_w + 12 + tw + 26
     d.rounded_rectangle((x, y, x + w, y + h), radius=h // 2, fill=(24, 22, 31), outline=LINE, width=2)
-    if draw_icon is flag_badge:
-        flag_badge(d, x + 22, y + 10, 84, h - 20, font('segoeuib.ttf', 20))
-    else:
-        draw_icon(d, x + 24, y + (h - 40) / 2, 40, OK)
-    d.text((x + 28 + icon_w + 14, y + h / 2), label, font=f, fill=TEXT, anchor='lm')
+    draw_icon(x + 22, y, h, icon_w)
+    d.text((x + 22 + icon_w + 12, y + h / 2), label, font=f, fill=TEXT, anchor='lm')
     return x + w
+
+
+def pill(d, text, color, fill=None, f=None):
+    """A small badge like the site's age / "ново" / "изтича" labels, drawn centred in the icon slot."""
+    def draw(x, y, h, w):
+        bh = h - 26
+        top = y + 13
+        d.rounded_rectangle((x, top, x + w, top + bh), radius=bh // 2, fill=fill, outline=color, width=2)
+        d.text((x + w / 2, top + bh / 2), text, font=f, fill=WHITE if fill else color, anchor='mm')
+    return draw
 
 
 def og():
@@ -73,17 +80,29 @@ def og():
     img = Image.blend(img, glow((W, H), (80, 640), 260, OK, 0.5), 0.25)
     d = ImageDraw.Draw(img)
     x = 80
-    d.text((x, 96), 'HBO Max', font=font('seguibl.ttf', 64), fill=ACCENT)
-    big = font('seguibl.ttf', 84)
-    for y, word, rest in ((176, 'Min', ' лутане,'), (276, 'Max', ' гледане')):
-        d.text((x, y), word, font=big, fill=ACCENT)
-        d.text((x + d.textlength(word, font=big), y), rest, font=big, fill=TEXT)
-    d.text((x, 398), 'БГ дублаж и субтитри · IMDb · възраст · нови и изтичащи',
-           font=font('segoeui.ttf', 30), fill=MUTED)
-    f = font('seguisb.ttf', 28)
-    cx = chip(d, x, 466, 'Български', flag_badge, f)
-    cx = chip(d, cx + 16, 466, 'дублаж', audio_icon, f)
-    chip(d, cx + 16, 466, 'субтитри', subs_icon, f)
+    # "HBO Max" leads; the tagline sits on one line under it, with min / max in the accent colour.
+    d.text((x, 56), 'HBO Max', font=font('seguibl.ttf', 150), fill=TEXT)
+    tag = font('seguibl.ttf', 62)
+    cx = x + 6
+    for part, color in (('min', ACCENT), (' лутане, ', TEXT), ('max', ACCENT), (' гледане', TEXT)):
+        d.text((cx, 262), part, font=tag, fill=color)
+        cx += d.textlength(part, font=tag)
+
+    f = font('seguisb.ttf', 27)
+    small = font('segoeuib.ttf', 19)
+    gold = (245, 197, 24)
+    orange = (255, 154, 60)
+    star = lambda x, y, h, w: d.text((x + w / 2, y + h / 2), '★', font=font('seguisym.ttf', 30), fill=gold, anchor='mm')
+    icon = lambda fn: (lambda x, y, h, w: fn(d, x + (w - 34) / 2, y + (h - 34) / 2, 34, OK))
+    rows = [
+        [('БГ дублаж', 34, icon(audio_icon)), ('БГ субтитри', 34, icon(subs_icon)), ('IMDb рейтинг', 30, star)],
+        [('Възраст', 58, pill(d, '12+', gold, f=small)), ('Нови', 66, pill(d, 'ново', ACCENT, fill=ACCENT, f=small)),
+         ('Изтичащи', 92, pill(d, 'изтича', orange, f=small))],
+    ]
+    for i, row in enumerate(rows):
+        cx = x
+        for label, w, draw in row:
+            cx = chip(d, cx, 380 + i * 78, label, w, draw, f) + 14
     d.text((x, 578), 'immitev.github.io/hbo-max-bg', font=font('segoeui.ttf', 24), fill=(120, 116, 134), anchor='lm')
     img.save(ROOT / 'site' / 'share.png', optimize=True)
 
