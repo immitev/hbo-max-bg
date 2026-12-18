@@ -27,6 +27,7 @@ a { color: inherit; }
 
 .top { padding: 32px 0 18px; }
 .top h1 { margin: 0; font-size: clamp(22px, 3.4vw, 32px); font-weight: 700; letter-spacing: -0.01em; }
+.top h1 .mx { color: var(--accent); }
 .summary { margin: 8px 0 0; color: var(--muted); }
 .summary b { color: var(--text); font-weight: 600; }
 /* "Updated" chip after the counts; the tooltip opens on hover, and on tap (focus) on a phone. */
