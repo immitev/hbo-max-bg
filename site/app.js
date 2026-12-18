@@ -44,6 +44,53 @@ function score(t) {
   return (v / (v + m)) * t.imdb.rating + (m / (v + m)) * C;
 }
 
+// Search key: Cyrillic written in Latin letters, accents dropped and similar sounds merged,
+// so "masha i mechoka", "Маша и мечока" and "Masha and the Bear" all find the same title.
+const TRANSLIT = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
+  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sht', ъ: 'a',
+  ь: 'y', ю: 'yu', я: 'ya', ё: 'yo', ы: 'i', э: 'e', є: 'e', і: 'i', ї: 'i' };
+function loose(s) {
+  return s.toLowerCase()
+    .replace(/[а-яёєії]/g, ch => TRANSLIT[ch] ?? ch)
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/sh/g, 's').replace(/zh/g, 'z').replace(/ch|ts|tz/g, 'c').replace(/kh/g, 'h').replace(/ph/g, 'f')
+    .replace(/c/g, 'k').replace(/q/g, 'k').replace(/x/g, 'ks').replace(/w/g, 'v').replace(/[jy]/g, 'i')
+    .replace(/[^a-z0-9]+/g, ' ').replace(/(.)\1+/g, '$1').trim();
+}
+
+// Edit distance, giving up once it is clearly above max.
+function lev(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    let best = i;
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      best = Math.min(best, cur[j]);
+    }
+    if (best > max) return max + 1;
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+// Titles matching the search text, across the whole catalog: exact first, then allowing typos.
+function searchHits(q) {
+  const raw = q.toLowerCase(), key = loose(q);
+  const exact = S.titles.filter(t => t.hay.includes(raw) || (key && t.key.includes(key)));
+  if (exact.length || !key) return { set: new Set(exact), fuzzy: false };
+  const words = key.split(' ');
+  const wordOk = (w, last) => {
+    const max = w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0;
+    return hw => hw.includes(w) || (max && (lev(w, hw, max) <= max || (last && lev(w, hw.slice(0, w.length), max) <= max)));
+  };
+  const tests = words.map((w, i) => wordOk(w, i === words.length - 1));
+  return { set: new Set(S.titles.filter(t => tests.every(ok => t.words.some(ok)))), fuzzy: true };
+}
+
+const LANG_NAMES = { orig: 'български', dub: 'БГ дублаж', subs: 'БГ субтитри' };
+
 // Google Analytics event; quietly does nothing when GA is blocked.
 function track(name, params) {
   try { if (window.gtag) gtag('event', name, params); } catch (e) { /* ignore */ }
@@ -71,6 +118,8 @@ async function init() {
     t.isNew = t.addedAt != null && t.addedAt >= newSince && t.addedAt <= now;
     t.score = score(t);
     t.hay = `${t.name} ${t.orig}`.toLowerCase();
+    t.key = loose(`${t.name} ${t.orig}`);
+    t.words = t.key.split(' ');
     t.ageHbo = ageNum(t.age);
     t.ageUs = t.cert?.us != null ? US_AGE[t.cert.us] ?? null : null;
     t.ageDe = t.cert?.de != null ? Number(t.cert.de) : null;
@@ -238,6 +287,7 @@ function langDropdown() {
   const show = () => {
     const cur = items.find(li => li.dataset.v === sel.value);
     btn.innerHTML = cur.innerHTML;
+    S.langShow = show;
     items.forEach(li => li.setAttribute('aria-selected', li === cur));
   };
   const highlight = i => { act = i; items.forEach((li, k) => li.classList.toggle('act', k === i)); };
@@ -269,24 +319,30 @@ function langDropdown() {
 }
 
 function apply() {
-  const q = $('q').value.trim().toLowerCase();
-  const lang = $('lang').value, fresh = $('new').checked, soon = $('soon').checked, soonDays = Number($('soonDays').value);
-  const genre = $('genre').value, minRating = Number($('rating').value), sort = $('sort').value;
-  const maxAge = $('age').value === '' ? null : Number($('age').value);
-  const [lenMin, lenMax] = $('len').value ? $('len').value.split('-').map(Number) : [null, null];
+  const q = $('q').value.trim();
+  const f = {
+    lang: $('lang').value, fresh: $('new').checked, soon: $('soon').checked, soonDays: Number($('soonDays').value),
+    genre: $('genre').value, minRating: Number($('rating').value), type: S.type,
+    maxAge: $('age').value === '' ? null : Number($('age').value),
+    len: $('len').value ? $('len').value.split('-').map(Number) : null,
+  };
+  const sort = $('sort').value;
+  const pass = (t, f) =>
+    (f.lang !== 'subs' || t.bgSubs || t.bgOrig) &&
+    (f.lang !== 'dub' || t.bgAudio) &&
+    (f.lang !== 'orig' || t.bgOrig) &&
+    (!f.fresh || t.isNew) &&
+    (!f.soon || (t.left != null && t.left <= f.soonDays)) &&
+    (f.type === 'all' || f.type === t.kind) &&
+    (f.maxAge == null || (ageOf(t) != null && ageOf(t) <= f.maxAge)) &&
+    (!f.len || (t.len != null && t.len > f.len[0] && t.len <= f.len[1])) &&
+    (!f.genre || (t.imdb?.genres || []).includes(f.genre)) &&
+    (!f.minRating || (t.imdb?.rating ?? 0) >= f.minRating);
 
-  const rows = S.titles.filter(t =>
-    (lang !== 'subs' || t.bgSubs || t.bgOrig) &&
-    (lang !== 'dub' || t.bgAudio) &&
-    (lang !== 'orig' || t.bgOrig) &&
-    (!fresh || t.isNew) &&
-    (!soon || (t.left != null && t.left <= soonDays)) &&
-    (S.type === 'all' || S.type === t.kind) &&
-    (maxAge == null || (ageOf(t) != null && ageOf(t) <= maxAge)) &&
-    (lenMin == null || (t.len != null && t.len > lenMin && t.len <= lenMax)) &&
-    (!genre || (t.imdb?.genres || []).includes(genre)) &&
-    (!minRating || (t.imdb?.rating ?? 0) >= minRating) &&
-    (!q || t.hay.includes(q)));
+  const hits = q ? searchHits(q) : null;
+  const pool = hits ? [...hits.set] : S.titles;
+  const rows = pool.filter(t => pass(t, f));
+  showHint(q, hits, pool, rows, f, pass);
 
   const az = (a, b) => (a.name || '').localeCompare(b.name || '', 'bg');
   const cmp = {
@@ -307,9 +363,46 @@ function apply() {
   const active = ($('lang').value !== 'all' ? 1 : 0) + ['new', 'soon'].filter(id => $(id).checked).length +
     ['age', 'len', 'genre'].filter(id => $(id).value).length + ($('rating').value !== '0' ? 1 : 0);
   $('filtersBtn').innerHTML = `Филтри${active ? ` <b>${active}</b>` : ''} <span>· ${rows.length}</span>`;
-  $('empty').hidden = rows.length > 0;
+  $('empty').hidden = rows.length > 0 || !$('hint').hidden;
   renderMore();
   writeUrl();
+}
+
+// Under the search box: titles the search found but the filters hide, and a button to show them.
+function showHint(q, hits, pool, rows, f, pass) {
+  const el = $('hint');
+  el.hidden = true;
+  if (!hits) return;
+  const quote = `„${esc(q)}“`;
+  const n = k => `<b>${k}</b> ${k === 1 ? 'заглавие' : 'заглавия'}`;
+  const fuzzy = hits.fuzzy && pool.length ? `Няма точно съвпадение за ${quote}, показани са близки заглавия. ` : '';
+  // Hidden only by the language filter: offer the narrowest language that shows them all.
+  const byLang = f.lang === 'all' ? [] : pool.filter(t => !rows.includes(t) && pass(t, { ...f, lang: 'all' }));
+  let html = '', action = null;
+  if (byLang.length) {
+    const to = f.lang === 'dub' && byLang.every(t => t.bgSubs || t.bgOrig) ? 'subs' : 'all';
+    html = rows.length
+      ? `Още ${n(byLang.length)} за ${quote} ${byLang.length === 1 ? 'няма' : 'нямат'} ${LANG_NAMES[f.lang]}.`
+      : `Няма заглавия с ${LANG_NAMES[f.lang]} за ${quote}, но има ${n(byLang.length)} ${to === 'subs' ? 'със субтитри' : 'на други езици'}.`;
+    html += ` <button type="button">Покажи ${to === 'subs' ? 'със субтитри' : 'всички езици'}</button>`;
+    action = () => { $('lang').value = to; S.langShow(); track('search_hint', { action: 'lang_' + to }); };
+  } else if (!rows.length && pool.length) {
+    html = `Има ${n(pool.length)} за ${quote}, но другите филтри ги скриват. <button type="button">Махни филтрите</button>`;
+    action = () => {
+      $('lang').value = 'all'; S.langShow();
+      ['new', 'soon'].forEach(id => { $(id).checked = false; });
+      ['age', 'len', 'genre'].forEach(id => { $(id).value = ''; });
+      $('rating').value = '0';
+      S.type = 'all';
+      document.querySelectorAll('#type button').forEach(b => b.classList.toggle('on', b.dataset.v === 'all'));
+      track('search_hint', { action: 'clear_filters' });
+    };
+  }
+  if (!fuzzy && !html) return;
+  el.innerHTML = fuzzy + html;
+  el.hidden = false;
+  const btn = el.querySelector('button');
+  if (btn) btn.onclick = () => { action(); apply(); };
 }
 
 const ageOf = t => t.ageTmdb ?? t.ageHbo;

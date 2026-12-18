@@ -108,6 +108,10 @@ select { cursor: pointer; }
 .imdb:hover small { color: var(--gold); text-decoration: underline; }
 .imdb.search { color: var(--muted); font-size: 13px; }
 
+.hint { margin: 14px 0 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--muted); }
+.hint b { color: var(--text); font-weight: 600; }
+.hint button { margin-left: 8px; padding: 4px 12px; cursor: pointer; border-color: var(--accent); }
+.hint + .list { padding-top: 8px; }
 .empty { color: var(--muted); padding: 32px 0; text-align: center; }
 .more { text-align: center; padding: 8px 0 24px; }
 .more button { cursor: pointer; padding: 9px 20px; }
@@ -163,7 +167,7 @@ select { cursor: pointer; }
   .filters .soon-grp { flex: 1 1 100%; }
   .filters .soon-grp .chk { flex: 0 0 auto; }
   .filters .soon-grp select { flex: 1 1 auto; }
-  .hide-sm { display: none; }
+    .hide-sm { display: none; }
   .foot-bar { gap: 12px; }
 }
 

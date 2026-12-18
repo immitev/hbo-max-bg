@@ -70,16 +70,6 @@
             <li role="option" data-v="all"><span class="dd-none"></span> Всички езици</li>
           </ul>
         </div>
-        <label class="chk"><input id="new" type="checkbox"> Нови (30 дни)</label>
-        <span class="soon-grp">
-          <label class="chk" title="Заглавия, които HBO Max ще свали"><input id="soon" type="checkbox"> Изтичащи</label>
-          <select id="soonDays" title="До кога изтичат">
-            <option value="7">до 7 дни</option>
-            <option value="30" selected>до 30 дни</option>
-            <option value="90">до 3 месеца</option>
-            <option value="180">до 6 месеца</option>
-          </select>
-        </span>
         <select id="age" title="Възрастово ограничение по TMDB (по-строгата от оценките за САЩ и Германия); ако там няма, по HBO">
           <option value="">Всякаква възраст</option>
           <option value="0">За всички възрасти</option>
@@ -103,6 +93,18 @@
           <option value="7">IMDb 7+</option>
           <option value="8">IMDb 8+</option>
         </select>
+      </div>
+      <div class="row filters">
+        <label class="chk"><input id="new" type="checkbox"> Нови (30 дни)</label>
+        <span class="soon-grp">
+          <label class="chk" title="Заглавия, които HBO Max ще свали"><input id="soon" type="checkbox"> Изтичащи</label>
+          <select id="soonDays" title="До кога изтичат">
+            <option value="7">до 7 дни</option>
+            <option value="30" selected>до 30 дни</option>
+            <option value="90">до 3 месеца</option>
+            <option value="180">до 6 месеца</option>
+          </select>
+        </span>
         <select id="sort">
           <option value="rating">Сортирай: IMDb рейтинг</option>
           <option value="new">Сортирай: нови първо</option>
@@ -117,6 +119,7 @@
   </div>
 
   <main class="wrap">
+    <p id="hint" class="hint" hidden></p>
     <div id="list" class="list"></div>
     <img id="peek" class="peek" alt="" referrerpolicy="no-referrer" hidden>
     <p id="empty" class="empty" hidden>Няма заглавия по тези филтри.</p>
