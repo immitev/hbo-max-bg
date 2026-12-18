@@ -81,9 +81,9 @@ def posters(img):
     mask = Image.new('L', size)
     ImageDraw.Draw(mask).rounded_rectangle((0, 0, *size), 20 * scale, fill=255)
     for x, y, angle, sky, horizon in [
-        (979, 386, 13, '#136566', '#54e3b2'),
-        (1086, 373, -16, '#a14462', '#ffb561'),
-        (1026, 354, -5, '#4732b6', '#bc99ff'),
+        (979, 416, 13, '#136566', '#54e3b2'),
+        (1086, 403, -16, '#a14462', '#ffb561'),
+        (1026, 384, -5, '#4732b6', '#bc99ff'),
     ]:
         card = Image.linear_gradient('L').resize(size)
         card = Image.composite(Image.new('RGB', size, horizon), Image.new('RGB', size, sky), card)
@@ -119,16 +119,10 @@ def og():
     posters(img)
     d = ImageDraw.Draw(img)
     x = 68
-    # Headline on two lines, then the tagline with min / max in the accent colour.
+    # Headline on two lines (the "min лутане, max гледане" tagline is only on the site).
     lead = font('seguibl.ttf', 56)
-    d.text((x, 118), 'Най-бързият начин да намериш', font=lead, fill=TEXT, anchor='ls')
-    d.text((x, 188), 'търсеното в каталога на HBO Max', font=lead, fill=WHITE, anchor='ls')
-    tag = font('segoeuib.ttf', 46)
-    cx = x
-    for part, color in (('min', ACCENT), (' лутане, ', TEXT), ('max', ACCENT), (' гледане', TEXT)):
-        d.text((cx, 214), part, font=tag, fill=color)
-        cx += d.textlength(part, font=tag)
-
+    d.text((x, 150), 'Най-бързият начин да намериш', font=lead, fill=TEXT, anchor='ls')
+    d.text((x, 222), 'търсеното в каталога на HBO Max', font=lead, fill=WHITE, anchor='ls')
     f = font('seguisb.ttf', 29)
     small = font('segoeuib.ttf', 19)
     gold = (245, 197, 24)
@@ -143,7 +137,7 @@ def og():
     for i, row in enumerate(rows):
         cx = x
         for label, w, draw in row:
-            cx = chip(d, cx, 320 + i * 80, label, w, draw, f) + 14
+            cx = chip(d, cx, 300 + i * 80, label, w, draw, f) + 14
     d.text((x, 548), 'immitev.github.io/hbo-max-bg', font=font('seguisb.ttf', 26), fill=(170, 166, 188), anchor='lm')
     img.save(ROOT / 'site' / 'share.png', optimize=True)
 
