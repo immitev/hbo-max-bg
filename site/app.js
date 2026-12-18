@@ -99,13 +99,14 @@ function track(name, params) {
 // When the data was refreshed, and when the next weekly scan is due; details in a tooltip.
 const UPDATE_DAYS = 7;
 function updatedBadge(at) {
-  const short = new Date(at).toLocaleDateString('bg-BG', { day: 'numeric', month: 'short' });
+  const d = new Date(at);
+  const short = `към ${d.getDate()} ${['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'][d.getMonth()]}`;
   const next = at + UPDATE_DAYS * DAY;
   const nextText = next > Date.now() + DAY / 2
     ? `Следващото обновяване: около ${fmtDate(next)}`
     : 'Следващото обновяване се очаква всеки момент';
   const tip = `Обновено на ${fmtDate(at)}. ${nextText}. Данните се обновяват автоматично веднъж седмично.`;
-  return ` <button type="button" class="upd" aria-label="${esc(tip)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/><path d="M12 8v4l3 2"/></svg><span>${esc(short)}</span>` +
+  return ` <button type="button" class="upd" aria-label="${esc(tip)}"><span>${esc(short)}</span>` +
     `<span class="upd-tip" role="tooltip">Обновено на <b>${esc(fmtDate(at))}</b><br>${esc(nextText)}<br><small>Данните се обновяват автоматично веднъж седмично.</small></span></button>`;
 }
 
@@ -158,7 +159,7 @@ async function init() {
     `<b>${titles.length}</b> заглавия, ` +
     `<b>${bg}</b> с български субтитри и <b>${dub}</b> с български дублаж` +
     (bgo ? `, <b>${bgo}</b> български продукции` : '');
-  $('summary').insertAdjacentHTML('beforeend', updatedBadge(data.updatedAt));
+  $('summary').insertAdjacentHTML('beforeend', ' ·' + updatedBadge(data.updatedAt));
   // Keep the tooltip inside the screen.
   const upd = $('summary').querySelector('.upd'), tip = upd.querySelector('.upd-tip');
   const place = () => {
