@@ -29,6 +29,17 @@ a { color: inherit; }
 .top h1 { margin: 0; font-size: clamp(22px, 3.4vw, 32px); font-weight: 700; letter-spacing: -0.01em; }
 .summary { margin: 8px 0 0; color: var(--muted); }
 .summary b { color: var(--text); font-weight: 600; }
+/* "Updated" chip after the counts; the tooltip opens on hover, and on tap (focus) on a phone. */
+.upd { position: relative; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 1px 9px;
+  border-radius: 999px; font-size: 12.5px; color: var(--muted); background: var(--panel); cursor: help; vertical-align: 1px;
+  font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.upd svg { color: var(--ok); }
+.upd-tip { position: absolute; z-index: 30; left: 0; top: calc(100% + 8px); width: max-content; max-width: min(280px, calc(100vw - 24px));
+  padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text);
+  font-size: 13px; line-height: 1.5; letter-spacing: 0; text-align: left; white-space: normal; box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+  opacity: 0; visibility: hidden; transition: opacity .12s; pointer-events: none; }
+.upd-tip small { color: var(--muted); font-size: 12px; }
+.upd:hover .upd-tip, .upd:focus .upd-tip { opacity: 1; visibility: visible; }
 
 .controls {
   position: sticky; top: 0; z-index: 5;

@@ -74,9 +74,9 @@ def og():
     d = ImageDraw.Draw(img)
     x = 80
     d.text((x, 96), 'HBO Max', font=font('seguibl.ttf', 64), fill=ACCENT)
-    d.text((x, 176), 'Намери филми', font=font('seguibl.ttf', 84), fill=TEXT)
-    d.text((x, 276), 'на твоя език', font=font('seguibl.ttf', 84), fill=TEXT)
-    d.text((x, 398), 'Български дублаж и субтитри · IMDb рейтинг · възраст · жанр',
+    d.text((x, 176), 'Повече гледане,', font=font('seguibl.ttf', 84), fill=TEXT)
+    d.text((x, 276), 'по-малко търсене', font=font('seguibl.ttf', 84), fill=TEXT)
+    d.text((x, 398), 'БГ дублаж и субтитри · IMDb · възраст · нови и изтичащи',
            font=font('segoeui.ttf', 30), fill=MUTED)
     f = font('seguisb.ttf', 28)
     cx = chip(d, x, 466, 'Български', flag_badge, f)

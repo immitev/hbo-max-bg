@@ -96,6 +96,19 @@ function track(name, params) {
   try { if (window.gtag) gtag('event', name, params); } catch (e) { /* ignore */ }
 }
 
+// When the data was refreshed, and when the next weekly scan is due; details in a tooltip.
+const UPDATE_DAYS = 7;
+function updatedBadge(at) {
+  const short = new Date(at).toLocaleDateString('bg-BG', { day: 'numeric', month: 'short' });
+  const next = at + UPDATE_DAYS * DAY;
+  const nextText = next > Date.now() + DAY / 2
+    ? `Следващото обновяване: около ${fmtDate(next)}`
+    : 'Следващото обновяване се очаква всеки момент';
+  const tip = `Обновено на ${fmtDate(at)}. ${nextText}. Данните се обновяват автоматично веднъж седмично.`;
+  return ` <button type="button" class="upd" aria-label="${esc(tip)}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 4v5h-5"/><path d="M12 8v4l3 2"/></svg><span>${esc(short)}</span>` +
+    `<span class="upd-tip" role="tooltip">Обновено на <b>${esc(fmtDate(at))}</b><br>${esc(nextText)}<br><small>Данните се обновяват автоматично веднъж седмично.</small></span></button>`;
+}
+
 async function init() {
   let data;
   try {
@@ -142,9 +155,19 @@ async function init() {
   const dub = titles.filter(t => t.bgAudio).length;
   const bgo = titles.filter(t => t.bgOrig).length;
   $('summary').innerHTML =
-    `Обновено на <b>${esc(fmtDate(data.updatedAt))}</b> · <b>${titles.length}</b> заглавия, ` +
+    `<b>${titles.length}</b> заглавия, ` +
     `<b>${bg}</b> с български субтитри и <b>${dub}</b> с български дублаж` +
     (bgo ? `, <b>${bgo}</b> български продукции` : '');
+  $('summary').insertAdjacentHTML('beforeend', updatedBadge(data.updatedAt));
+  // Keep the tooltip inside the screen.
+  const upd = $('summary').querySelector('.upd'), tip = upd.querySelector('.upd-tip');
+  const place = () => {
+    tip.style.left = '0px';
+    const r = tip.getBoundingClientRect(), over = r.right - (document.documentElement.clientWidth - 12);
+    if (over > 0) tip.style.left = `${-over}px`;
+  };
+  upd.addEventListener('mouseenter', place);
+  upd.addEventListener('focus', place);
 
   const genreCount = {};
   titles.forEach(t => (t.imdb?.genres || []).forEach(g => { genreCount[g] = (genreCount[g] || 0) + 1; }));
