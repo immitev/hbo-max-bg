@@ -116,6 +116,8 @@ async function init() {
     // HBO's own date the title became available; older data only has the scan that first saw it.
     t.addedAt = t.added ? Date.parse(t.added) : (t.firstSeen > initialAt ? t.firstSeen : null);
     t.isNew = t.addedAt != null && t.addedAt >= newSince && t.addedAt <= now;
+    // Days since it was added (for the "Нови" period filter).
+    t.addedDays = t.addedAt != null && t.addedAt <= now ? (now - t.addedAt) / DAY : null;
     t.score = score(t);
     t.hay = `${t.name} ${t.orig}`.toLowerCase();
     t.key = loose(`${t.name} ${t.orig}`);
@@ -169,6 +171,7 @@ function readUrl() {
   $('new').checked = p.get('new') === '1';
   $('soon').checked = p.get('soon') === '1' && p.get('new') !== '1';
   if (['7', '30', '90', '180'].includes(p.get('sd'))) $('soonDays').value = p.get('sd');
+  if (['7', '30', '90', '180'].includes(p.get('nd'))) $('newDays').value = p.get('nd');
   if (p.get('g')) $('genre').value = p.get('g');
   if (p.get('a')) $('age').value = p.get('a');
   if (p.get('l')) $('len').value = p.get('l');
@@ -185,6 +188,7 @@ function writeUrl() {
   if ($('new').checked) p.set('new', '1');
   if ($('soon').checked) p.set('soon', '1');
   if ($('soon').checked && $('soonDays').value !== '30') p.set('sd', $('soonDays').value);
+  if ($('new').checked && $('newDays').value !== '30') p.set('nd', $('newDays').value);
   if ($('genre').value) p.set('g', $('genre').value);
   if ($('age').value) p.set('a', $('age').value);
   if ($('len').value) p.set('l', $('len').value);
@@ -209,14 +213,17 @@ function bind() {
   });
   // Picking a period turns the expiry filter on; turning it on sorts by expiry date (unless another sort was chosen).
   // "Нови" and "Изтичащи" exclude each other: together they almost never match anything.
-  const soonSort = () => {
-    if ($('soon').checked && $('sort').value === 'rating') $('sort').value = 'leaving';
-    else if (!$('soon').checked && $('sort').value === 'leaving') $('sort').value = 'rating';
+  // Turning one on sorts by its date (newest / leaving first), unless another sort was chosen.
+  const dateSort = () => {
+    const s = $('sort'), auto = s.value === 'rating' || s.value === 'new' || s.value === 'leaving';
+    if (auto) s.value = $('soon').checked ? 'leaving' : $('new').checked ? 'new' : 'rating';
   };
-  $('soonDays').addEventListener('change', () => { $('soon').checked = true; $('new').checked = false; soonSort(); });
-  $('soon').addEventListener('change', () => { if ($('soon').checked) $('new').checked = false; soonSort(); });
-  $('new').addEventListener('change', () => { if ($('new').checked) $('soon').checked = false; soonSort(); });
-  ['lang', 'new', 'soon', 'soonDays', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', () => {
+  const only = (on, off) => { if ($(on).checked) $(off).checked = false; dateSort(); };
+  $('soonDays').addEventListener('change', () => { $('soon').checked = true; only('soon', 'new'); });
+  $('newDays').addEventListener('change', () => { $('new').checked = true; only('new', 'soon'); });
+  $('soon').addEventListener('change', () => only('soon', 'new'));
+  $('new').addEventListener('change', () => only('new', 'soon'));
+  ['lang', 'new', 'newDays', 'soon', 'soonDays', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', () => {
     apply();
     const el = $(id);
     track('filter', { filter: id, value: el.type === 'checkbox' ? (el.checked ? 'on' : 'off') : (el.value || 'all') });
@@ -324,7 +331,7 @@ function langDropdown() {
 function apply() {
   const q = $('q').value.trim();
   const f = {
-    lang: $('lang').value, fresh: $('new').checked, soon: $('soon').checked, soonDays: Number($('soonDays').value),
+    lang: $('lang').value, fresh: $('new').checked, newDays: Number($('newDays').value), soon: $('soon').checked, soonDays: Number($('soonDays').value),
     genre: $('genre').value, minRating: Number($('rating').value), type: S.type,
     maxAge: $('age').value === '' ? null : Number($('age').value),
     len: $('len').value ? $('len').value.split('-').map(Number) : null,
@@ -334,7 +341,7 @@ function apply() {
     (f.lang !== 'subs' || t.bgSubs || t.bgOrig) &&
     (f.lang !== 'dub' || t.bgAudio) &&
     (f.lang !== 'orig' || t.bgOrig) &&
-    (!f.fresh || t.isNew) &&
+    (!f.fresh || (t.addedDays != null && t.addedDays <= f.newDays)) &&
     (!f.soon || (t.left != null && t.left <= f.soonDays)) &&
     (f.type === 'all' || f.type === t.kind) &&
     (f.maxAge == null || (ageOf(t) != null && ageOf(t) <= f.maxAge)) &&
