@@ -531,9 +531,11 @@ function renderMore() {
 
 // "За сайта": the notes and data credits in a dialog; a click outside it closes it.
 $('aboutBtn').addEventListener('click', () => { $('about').showModal(); track('about_open'); });
-$('about').addEventListener('click', e => {
-  const r = $('about').getBoundingClientRect();
-  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $('about').close();
-});
+$('privacyBtn').addEventListener('click', () => { $('privacy').showModal(); track('privacy_open'); });
+$('privacyLink').addEventListener('click', () => { $('about').close(); $('privacy').showModal(); track('privacy_open'); });
+['about', 'privacy'].forEach(id => $(id).addEventListener('click', e => {
+  const r = $(id).getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $(id).close();
+}));
 
 init();

@@ -137,6 +137,11 @@ select { cursor: pointer; }
 .credits { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .credits img { display: block; }
 .about-btn { padding: 4px 12px; font-size: 13px; cursor: pointer; }
+.foot-btns { display: inline-flex; align-items: center; gap: 12px; }
+.link-btn { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn:hover { color: var(--text); }
+.about p.small { font-size: 12px; }
+.about b { color: var(--text); font-weight: 600; }
 .about { max-width: 560px; width: calc(100% - 32px); max-height: 85vh; overflow-y: auto; padding: 20px 24px;
   background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; font-size: 14px; line-height: 1.55; }
 .about::backdrop { background: rgba(0, 0, 0, .6); }
@@ -204,3 +209,4 @@ select { cursor: pointer; }
 .badge-leaving { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
   border: 1px solid rgba(255, 150, 60, .55); color: #ff9a3c; vertical-align: 2px; white-space: nowrap; cursor: default; }
 .badge-leaving.urgent { border-color: rgba(255, 99, 99, .6); color: #ff6b6b; background: rgba(255, 99, 99, .08); }
+.about .link-btn { font-size: inherit; color: var(--text); }
