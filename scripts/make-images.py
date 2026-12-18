@@ -11,7 +11,6 @@ FONTS = Path('C:/Windows/Fonts')
 BG, PANEL, LINE = (15, 14, 19), (32, 29, 41), (55, 51, 68)
 TEXT, MUTED, ACCENT, OK = (238, 236, 242), (155, 151, 168), (139, 123, 255), (67, 211, 152)
 WHITE, GREEN, RED = (255, 255, 255), (0, 150, 110), (214, 38, 18)
-HBO = (176, 164, 255)  # lighter violet for "HBO Max" in the share image headline
 
 
 def font(name, size):
@@ -120,16 +119,14 @@ def og():
     posters(img)
     d = ImageDraw.Draw(img)
     x = 68
-    # One headline line; "HBO Max" stands out by colour, not size.
-    lead = font('seguibl.ttf', 64)
-    cx = x
-    for part, color in (('Търсачка в каталог на ', TEXT), ('HBO Max', HBO)):
-        d.text((cx, 160), part, font=lead, fill=color, anchor='ls')
-        cx += d.textlength(part, font=lead)
-    tag = font('segoeuib.ttf', 54)
+    # Headline on two lines, then the tagline with min / max in the accent colour.
+    lead = font('seguibl.ttf', 56)
+    d.text((x, 118), 'Най-бързият начин да намериш', font=lead, fill=TEXT, anchor='ls')
+    d.text((x, 188), 'търсеното в каталога на HBO Max', font=lead, fill=WHITE, anchor='ls')
+    tag = font('segoeuib.ttf', 46)
     cx = x
     for part, color in (('min', ACCENT), (' лутане, ', TEXT), ('max', ACCENT), (' гледане', TEXT)):
-        d.text((cx, 188), part, font=tag, fill=color)
+        d.text((cx, 214), part, font=tag, fill=color)
         cx += d.textlength(part, font=tag)
 
     f = font('seguisb.ttf', 29)
