@@ -171,7 +171,7 @@ function readUrl() {
   $('new').checked = p.get('new') === '1';
   $('soon').checked = p.get('soon') === '1' && p.get('new') !== '1';
   if (['7', '30', '90', '180'].includes(p.get('sd'))) $('soonDays').value = p.get('sd');
-  if (['7', '30', '90', '180'].includes(p.get('nd'))) $('newDays').value = p.get('nd');
+  if (['14', '30', '90', '180'].includes(p.get('nd'))) $('newDays').value = p.get('nd');
   if (p.get('g')) $('genre').value = p.get('g');
   if (p.get('a')) $('age').value = p.get('a');
   if (p.get('l')) $('len').value = p.get('l');
