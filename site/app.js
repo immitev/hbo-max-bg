@@ -167,7 +167,7 @@ function readUrl() {
   const lang = p.get('lang') || (p.get('o') === '1' ? 'orig' : p.get('dub') !== '0' ? 'dub' : p.get('bg') === '1' ? 'subs' : 'all');
   $('lang').value = ['orig', 'dub', 'subs', 'all'].includes(lang) ? lang : 'dub';
   $('new').checked = p.get('new') === '1';
-  $('soon').checked = p.get('soon') === '1';
+  $('soon').checked = p.get('soon') === '1' && p.get('new') !== '1';
   if (['7', '30', '90', '180'].includes(p.get('sd'))) $('soonDays').value = p.get('sd');
   if (p.get('g')) $('genre').value = p.get('g');
   if (p.get('a')) $('age').value = p.get('a');
@@ -208,11 +208,14 @@ function bind() {
     }, 1500);
   });
   // Picking a period turns the expiry filter on; turning it on sorts by expiry date (unless another sort was chosen).
-  $('soonDays').addEventListener('change', () => { $('soon').checked = true; });
-  $('soon').addEventListener('change', () => {
+  // "Нови" and "Изтичащи" exclude each other: together they almost never match anything.
+  const soonSort = () => {
     if ($('soon').checked && $('sort').value === 'rating') $('sort').value = 'leaving';
     else if (!$('soon').checked && $('sort').value === 'leaving') $('sort').value = 'rating';
-  });
+  };
+  $('soonDays').addEventListener('change', () => { $('soon').checked = true; $('new').checked = false; soonSort(); });
+  $('soon').addEventListener('change', () => { if ($('soon').checked) $('new').checked = false; soonSort(); });
+  $('new').addEventListener('change', () => { if ($('new').checked) $('soon').checked = false; soonSort(); });
   ['lang', 'new', 'soon', 'soonDays', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', () => {
     apply();
     const el = $(id);

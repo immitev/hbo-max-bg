@@ -66,6 +66,7 @@ select { cursor: pointer; }
 .dd-list li[aria-selected=true] { font-weight: 600; }
 .dd .leg, .dd .dd-none { width: 28px; justify-content: center; vertical-align: 0; }
 .dd .dd-none { display: inline-block; }
+.dd-btn .dd-none { display: none; }
 .dd .flag-bg { flex: none; }
 .count { margin-left: auto; color: var(--muted); font-size: 13px; }
 .filters-btn { display: none; }
