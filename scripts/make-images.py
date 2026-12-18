@@ -11,6 +11,7 @@ FONTS = Path('C:/Windows/Fonts')
 BG, PANEL, LINE = (15, 14, 19), (32, 29, 41), (55, 51, 68)
 TEXT, MUTED, ACCENT, OK = (238, 236, 242), (155, 151, 168), (139, 123, 255), (67, 211, 152)
 WHITE, GREEN, RED = (255, 255, 255), (0, 150, 110), (214, 38, 18)
+HBO = (176, 164, 255)  # lighter violet for "HBO Max" in the share image headline
 
 
 def font(name, size):
@@ -55,12 +56,12 @@ def audio_icon(d, x, y, s, color):
 
 
 def chip(d, x, y, label, icon_w, draw_icon, f, h=60):
-    """A rounded chip with an icon (drawn by draw_icon(x, y, h)) and a label; returns its right edge."""
+    """A rounded chip with an icon (drawn by draw_icon(x, y, h, w)) and a label; returns its right edge."""
     tw = d.textlength(label, font=f)
-    w = 22 + icon_w + 12 + tw + 26
+    w = 15 + icon_w + 10 + tw + 19
     d.rounded_rectangle((x, y, x + w, y + h), radius=h // 2, fill=(24, 22, 31), outline=LINE, width=2)
-    draw_icon(x + 22, y, h, icon_w)
-    d.text((x + 22 + icon_w + 12, y + h / 2), label, font=f, fill=TEXT, anchor='lm')
+    draw_icon(x + 15, y, h, icon_w)
+    d.text((x + 15 + icon_w + 10, y + h / 2 - 1), label, font=f, fill=TEXT, anchor='lm')
     return x + w
 
 
@@ -70,25 +71,68 @@ def pill(d, text, color, fill=None, f=None):
         bh = h - 26
         top = y + 13
         d.rounded_rectangle((x, top, x + w, top + bh), radius=bh // 2, fill=fill, outline=color, width=2)
-        d.text((x + w / 2, top + bh / 2), text, font=f, fill=WHITE if fill else color, anchor='mm')
+        d.text((x + w / 2, top + bh / 2 - 1), text, font=f, fill=BG if fill else color, anchor='mm')
     return draw
+
+
+def posters(img):
+    """Layer three illustrated cards, supersampled for smooth rotated edges."""
+    scale = 3
+    size = (202 * scale, 280 * scale)
+    mask = Image.new('L', size)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, *size), 20 * scale, fill=255)
+    for x, y, angle, sky, horizon in [
+        (979, 386, 13, '#136566', '#54e3b2'),
+        (1086, 373, -16, '#a14462', '#ffb561'),
+        (1026, 354, -5, '#4732b6', '#bc99ff'),
+    ]:
+        card = Image.linear_gradient('L').resize(size)
+        card = Image.composite(Image.new('RGB', size, horizon), Image.new('RGB', size, sky), card)
+        d = ImageDraw.Draw(card, 'RGBA')
+        d.ellipse((275, 300, 555, 580), fill=(255, 242, 222, 130))
+        for ridge, opacity in [
+            ([(0, 510), (173, 372), (380, 543), (606, 405)], 100),
+            ([(0, 630), (390, 477), (606, 603)], 150),
+            ([(0, 561), (606, 732)], 210),
+        ]:
+            d.polygon(ridge + [(606, 840), (0, 840)], fill=(24, 16, 62, opacity))
+        if angle == -5:
+            # Search lens with a play button.
+            d.line((375, 420, 466, 511), fill=WHITE, width=38)
+            d.ellipse((447, 492, 485, 530), fill=WHITE)
+            d.ellipse((131, 175, 425, 469), fill=(30, 18, 88, 160), outline=WHITE, width=29)
+            d.polygon([(247, 257), (247, 387), (351, 322)], fill=WHITE)
+        d.rounded_rectangle((0, 0, size[0] - 1, size[1] - 1), 60, outline=(255, 255, 255, 95), width=5)
+        card.putalpha(mask)
+        card = card.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+        card = card.resize((card.width // scale, card.height // scale), Image.Resampling.LANCZOS)
+        pos = (x - card.width // 2, y - card.height // 2)
+        shadow = Image.new('L', img.size)
+        shadow.paste(card.getchannel('A'), (pos[0], pos[1] + 10))
+        img.paste((9, 6, 24), (0, 0, *img.size), shadow.filter(ImageFilter.GaussianBlur(16)))
+        img.paste(card, pos, card)
 
 
 def og():
     W, H = 1200, 630
-    img = glow((W, H), (1050, 40), 330, ACCENT, 0.28)
-    img = Image.blend(img, glow((W, H), (80, 640), 260, OK, 0.5), 0.25)
+    img = glow((W, H), (1040, 310), 290, ACCENT, 0.46)
+    img = Image.blend(img, glow((W, H), (0, 620), 250, OK, 0.45), 0.23)
+    posters(img)
     d = ImageDraw.Draw(img)
-    x = 80
-    # "HBO Max" leads; the tagline sits on one line under it, with min / max in the accent colour.
-    d.text((x, 56), 'HBO Max', font=font('seguibl.ttf', 150), fill=TEXT)
-    tag = font('seguibl.ttf', 62)
-    cx = x + 6
+    x = 68
+    # One headline line; "HBO Max" stands out by colour, not size.
+    lead = font('seguibl.ttf', 64)
+    cx = x
+    for part, color in (('Търсачка в каталог на ', TEXT), ('HBO Max', HBO)):
+        d.text((cx, 160), part, font=lead, fill=color, anchor='ls')
+        cx += d.textlength(part, font=lead)
+    tag = font('segoeuib.ttf', 54)
+    cx = x
     for part, color in (('min', ACCENT), (' лутане, ', TEXT), ('max', ACCENT), (' гледане', TEXT)):
-        d.text((cx, 262), part, font=tag, fill=color)
+        d.text((cx, 188), part, font=tag, fill=color)
         cx += d.textlength(part, font=tag)
 
-    f = font('seguisb.ttf', 27)
+    f = font('seguisb.ttf', 29)
     small = font('segoeuib.ttf', 19)
     gold = (245, 197, 24)
     orange = (255, 154, 60)
@@ -102,8 +146,8 @@ def og():
     for i, row in enumerate(rows):
         cx = x
         for label, w, draw in row:
-            cx = chip(d, cx, 380 + i * 78, label, w, draw, f) + 14
-    d.text((x, 578), 'immitev.github.io/hbo-max-bg', font=font('segoeui.ttf', 24), fill=(120, 116, 134), anchor='lm')
+            cx = chip(d, cx, 320 + i * 80, label, w, draw, f) + 14
+    d.text((x, 548), 'immitev.github.io/hbo-max-bg', font=font('seguisb.ttf', 26), fill=(170, 166, 188), anchor='lm')
     img.save(ROOT / 'site' / 'share.png', optimize=True)
 
 
