@@ -119,7 +119,7 @@ def og():
     posters(img)
     d = ImageDraw.Draw(img)
     x = 68
-    # Headline on two lines (the "min лутане, max гледане" tagline is only on the site).
+    # Headline on two lines (the tagline is only on the site).
     lead = font('seguibl.ttf', 56)
     d.text((x, 150), 'Най-бързият начин да намериш', font=lead, fill=TEXT, anchor='ls')
     d.text((x, 222), 'търсеното в каталога на HBO Max', font=lead, fill=WHITE, anchor='ls')
