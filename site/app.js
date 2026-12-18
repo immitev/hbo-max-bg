@@ -105,6 +105,7 @@ async function init() {
   // Arrived on a link with filters in it (shared on Facebook etc.).
   if (location.search.length > 1) track('shared_link', { params: location.search.slice(1, 101) });
   readUrl();
+  langDropdown();
   bind();
   apply();
 }
@@ -227,6 +228,44 @@ function bind() {
   $('moreBtn').addEventListener('click', renderMore);
   new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) renderMore(); }, { rootMargin: '600px' })
     .observe($('more'));
+}
+
+// The language filter: a button and a list with icons, kept in step with the hidden <select id="lang">.
+function langDropdown() {
+  const sel = $('lang'), dd = $('langDd'), btn = dd.querySelector('.dd-btn'), list = dd.querySelector('.dd-list');
+  const items = [...list.children];
+  let act = -1;
+  const show = () => {
+    const cur = items.find(li => li.dataset.v === sel.value);
+    btn.innerHTML = cur.innerHTML;
+    items.forEach(li => li.setAttribute('aria-selected', li === cur));
+  };
+  const highlight = i => { act = i; items.forEach((li, k) => li.classList.toggle('act', k === i)); };
+  const open = () => {
+    list.hidden = false; btn.setAttribute('aria-expanded', 'true');
+    highlight(items.findIndex(li => li.dataset.v === sel.value)); list.focus();
+  };
+  const close = focus => { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (focus) btn.focus(); };
+  const pick = li => {
+    close(true);
+    if (sel.value === li.dataset.v) return;
+    sel.value = li.dataset.v; show();
+    sel.dispatchEvent(new Event('change'));
+  };
+  btn.addEventListener('click', () => (list.hidden ? open() : close()));
+  btn.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); } });
+  list.addEventListener('click', e => { const li = e.target.closest('li'); if (li) pick(li); });
+  list.addEventListener('mousemove', e => { const li = e.target.closest('li'); if (li) highlight(items.indexOf(li)); });
+  list.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') highlight(Math.min(act + 1, items.length - 1));
+    else if (e.key === 'ArrowUp') highlight(Math.max(act - 1, 0));
+    else if (e.key === 'Enter' || e.key === ' ') pick(items[act]);
+    else if (e.key === 'Escape' || e.key === 'Tab') return close(e.key === 'Escape');
+    else return;
+    e.preventDefault();
+  });
+  document.addEventListener('click', e => { if (!list.hidden && !dd.contains(e.target)) close(); });
+  show();
 }
 
 function apply() {

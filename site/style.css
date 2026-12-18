@@ -53,6 +53,20 @@ select { cursor: pointer; }
 .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; padding: 0 2px; }
 .chk input { accent-color: var(--accent); width: 16px; height: 16px; }
 .soon-grp { display: inline-flex; align-items: center; gap: 4px; }
+/* Language dropdown with icons. */
+.dd { position: relative; }
+.dd-btn { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; min-width: 168px; white-space: nowrap; }
+.dd-btn::after { content: ""; flex: none; margin: 0 2px 0 auto; width: 6px; height: 6px; border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.dd-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; margin: 0; padding: 4px; list-style: none;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
+.dd-list:focus { outline: none; }
+.dd-list li { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+.dd-list li:hover, .dd-list li.act { background: var(--panel-2); }
+.dd-list li[aria-selected=true] { font-weight: 600; }
+.dd .leg, .dd .dd-none { width: 28px; justify-content: center; vertical-align: 0; }
+.dd .dd-none { display: inline-block; }
+.dd .flag-bg { flex: none; }
 .count { margin-left: auto; color: var(--muted); font-size: 13px; }
 .filters-btn { display: none; }
 
@@ -144,6 +158,8 @@ select { cursor: pointer; }
   .controls.open { max-height: 85vh; overflow-y: auto; }
   .filters .chk { flex: 1 1 calc(50% - 5px); }
   .filters select { flex: 1 1 calc(50% - 5px); min-width: 0; }
+  .filters .dd { flex: 1 1 calc(50% - 5px); min-width: 0; }
+  .dd-btn { width: 100%; min-width: 0; font-size: 16px; }
   .filters .soon-grp { flex: 1 1 100%; }
   .filters .soon-grp .chk { flex: 0 0 auto; }
   .filters .soon-grp select { flex: 1 1 auto; }
