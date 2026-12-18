@@ -54,11 +54,22 @@
         </div>
       </div>
       <div class="row filters" id="filters">
-        <label class="chk" title="Български филми и сериали (оригиналното аудио е на български)"><input id="orig" type="checkbox"> <span class="flag-bg">БГ</span> Български</label>
-        <label class="chk"><input id="dub" type="checkbox" checked> <span class="leg"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg></span> БГ дублаж</label>
-        <label class="chk"><input id="bg" type="checkbox"> <span class="leg"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M7 15h4M14 15h3M7 11h2M12 11h5"/></svg></span> БГ субтитри</label>
+        <select id="lang" title="Език">
+          <option value="orig" title="Български филми и сериали">Български</option>
+          <option value="dub" selected>БГ дублаж</option>
+          <option value="subs">БГ субтитри</option>
+          <option value="all">Всички езици</option>
+        </select>
         <label class="chk"><input id="new" type="checkbox"> Нови (30 дни)</label>
-        <label class="chk" title="Изтичат от HBO Max до 30 дни"><input id="soon" type="checkbox"> Изтичат скоро</label>
+        <span class="soon-grp">
+          <label class="chk" title="Заглавия, които HBO Max ще свали"><input id="soon" type="checkbox"> Изтичащи</label>
+          <select id="soonDays" title="До кога изтичат">
+            <option value="7">до 7 дни</option>
+            <option value="30" selected>до 30 дни</option>
+            <option value="90">до 3 месеца</option>
+            <option value="180">до 6 месеца</option>
+          </select>
+        </span>
         <select id="age" title="Възрастово ограничение по TMDB (по-строгата от оценките за САЩ и Германия); ако там няма, по HBO">
           <option value="">Всякаква възраст</option>
           <option value="0">За всички възрасти</option>
@@ -113,7 +124,7 @@
     <form method="dialog"><button class="about-x" aria-label="Затвори">×</button></form>
     <h2 tabindex="-1" autofocus>За сайта</h2>
     <p>Неофициален проект, който не е свързан с HBO Max или Warner Bros. Discovery. Данните се събират автоматично всяка седмица и може да не са пълни.</p>
-    <p>При сериалите езиците, продължителността и датата на изтичане са взети от първия епизод. „Кратки филми“ са филмите и специалните издания до 45 минути. „Нови“ са заглавията, добавени в HBO Max през последните 30 дни. „Изтичат скоро“ са тези, които HBO Max ще свали до 30 дни. HBO понякога подновява лиценза.</p>
+    <p>При сериалите езиците, продължителността и датата на изтичане са взети от първия епизод. „Кратки филми“ са филмите и специалните издания до 45 минути. „Нови“ са заглавията, добавени в HBO Max през последните 30 дни. „Изтичащи“ са тези, които HBO Max ще свали в избрания срок (до 7 дни, 30 дни, 3 или 6 месеца). HBO понякога подновява лиценза.</p>
     <p>Възрастта на значката е по-строгата от американската (MPA/TV Parental Guidelines) и германската (FSK) оценка от TMDB. Ако TMDB няма оценка, се ползва тази на HBO Max в България (NICAM). Задръжте мишката върху значката, за да видите всяка от тях. Американските оценки са превърнати в приблизителна възраст (PG = 8+, TV-PG = 10+, PG-13 = 13+, TV-14 = 14+, R/TV-MA = 17+).</p>
     <p>Information courtesy of IMDb (<a href="https://www.imdb.com" target="_blank" rel="noopener">https://www.imdb.com</a>). Used with permission. Връзките с IMDb са подбрани автоматично по заглавие и година. Ако няма сигурно съвпадение, връзката води към търсене в IMDb.</p>
     <p class="tmdb"><a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src="tmdb-logo.svg" alt="TMDB" height="12"></a> This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>

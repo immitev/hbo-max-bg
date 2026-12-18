@@ -27,7 +27,6 @@ function fmtLen(min, series) {
 }
 const PAGE = 60;
 const NEW_DAYS = 30;
-const SOON_DAYS = 30;   // "Изтичат скоро" filter
 const BADGE_DAYS = 60;  // show the leaving date on the title
 const DAY = 86400000;
 
@@ -114,11 +113,12 @@ function readUrl() {
   const p = new URLSearchParams(location.search);
   $('q').value = p.get('q') || '';
   S.type = ['movie', 'short', 'series'].includes(p.get('t')) ? p.get('t') : 'all';
-  $('bg').checked = p.get('bg') === '1';
-  $('dub').checked = p.get('dub') !== '0';
+  // Language: one of orig / dub / subs / all. Older links used separate o=1, bg=1 and dub=0 flags.
+  const lang = p.get('lang') || (p.get('o') === '1' ? 'orig' : p.get('dub') !== '0' ? 'dub' : p.get('bg') === '1' ? 'subs' : 'all');
+  $('lang').value = ['orig', 'dub', 'subs', 'all'].includes(lang) ? lang : 'dub';
   $('new').checked = p.get('new') === '1';
   $('soon').checked = p.get('soon') === '1';
-  $('orig').checked = p.get('o') === '1';
+  if (['7', '30', '90', '180'].includes(p.get('sd'))) $('soonDays').value = p.get('sd');
   if (p.get('g')) $('genre').value = p.get('g');
   if (p.get('a')) $('age').value = p.get('a');
   if (p.get('l')) $('len').value = p.get('l');
@@ -131,11 +131,10 @@ function writeUrl() {
   const p = new URLSearchParams();
   if ($('q').value.trim()) p.set('q', $('q').value.trim());
   if (S.type !== 'all') p.set('t', S.type);
-  if ($('bg').checked) p.set('bg', '1');
-  if (!$('dub').checked) p.set('dub', '0');
+  if ($('lang').value !== 'dub') p.set('lang', $('lang').value);
   if ($('new').checked) p.set('new', '1');
   if ($('soon').checked) p.set('soon', '1');
-  if ($('orig').checked) p.set('o', '1');
+  if ($('soon').checked && $('soonDays').value !== '30') p.set('sd', $('soonDays').value);
   if ($('genre').value) p.set('g', $('genre').value);
   if ($('age').value) p.set('a', $('age').value);
   if ($('len').value) p.set('l', $('len').value);
@@ -158,7 +157,13 @@ function bind() {
       track('search', { search_term: q.slice(0, 100), results: S.rows.length });
     }, 1500);
   });
-  ['bg', 'dub', 'orig', 'new', 'soon', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', () => {
+  // Picking a period turns the expiry filter on; turning it on sorts by expiry date (unless another sort was chosen).
+  $('soonDays').addEventListener('change', () => { $('soon').checked = true; });
+  $('soon').addEventListener('change', () => {
+    if ($('soon').checked && $('sort').value === 'rating') $('sort').value = 'leaving';
+    else if (!$('soon').checked && $('sort').value === 'leaving') $('sort').value = 'rating';
+  });
+  ['lang', 'new', 'soon', 'soonDays', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', () => {
     apply();
     const el = $(id);
     track('filter', { filter: id, value: el.type === 'checkbox' ? (el.checked ? 'on' : 'off') : (el.value || 'all') });
@@ -226,17 +231,17 @@ function bind() {
 
 function apply() {
   const q = $('q').value.trim().toLowerCase();
-  const bg = $('bg').checked, dub = $('dub').checked, orig = $('orig').checked, fresh = $('new').checked, soon = $('soon').checked;
+  const lang = $('lang').value, fresh = $('new').checked, soon = $('soon').checked, soonDays = Number($('soonDays').value);
   const genre = $('genre').value, minRating = Number($('rating').value), sort = $('sort').value;
   const maxAge = $('age').value === '' ? null : Number($('age').value);
   const [lenMin, lenMax] = $('len').value ? $('len').value.split('-').map(Number) : [null, null];
 
   const rows = S.titles.filter(t =>
-    (!bg || t.bgSubs || t.bgOrig) &&
-    (!dub || t.bgAudio) &&
-    (!orig || t.bgOrig) &&
+    (lang !== 'subs' || t.bgSubs || t.bgOrig) &&
+    (lang !== 'dub' || t.bgAudio) &&
+    (lang !== 'orig' || t.bgOrig) &&
     (!fresh || t.isNew) &&
-    (!soon || (t.left != null && t.left <= SOON_DAYS)) &&
+    (!soon || (t.left != null && t.left <= soonDays)) &&
     (S.type === 'all' || S.type === t.kind) &&
     (maxAge == null || (ageOf(t) != null && ageOf(t) <= maxAge)) &&
     (lenMin == null || (t.len != null && t.len > lenMin && t.len <= lenMax)) &&
@@ -260,7 +265,7 @@ function apply() {
   $('list').innerHTML = '';
   $('count').textContent = `${rows.length} ${rows.length === 1 ? 'заглавие' : 'заглавия'}`;
   // Phone layout: filters are folded behind a button that shows how many are on and the result count.
-  const active = ['bg', 'dub', 'orig', 'new', 'soon'].filter(id => $(id).checked).length +
+  const active = ($('lang').value !== 'all' ? 1 : 0) + ['new', 'soon'].filter(id => $(id).checked).length +
     ['age', 'len', 'genre'].filter(id => $(id).value).length + ($('rating').value !== '0' ? 1 : 0);
   $('filtersBtn').innerHTML = `Филтри${active ? ` <b>${active}</b>` : ''} <span>· ${rows.length}</span>`;
   $('empty').hidden = rows.length > 0;

@@ -52,6 +52,7 @@ select { cursor: pointer; }
 .seg button.on { background: var(--panel-2); color: var(--text); font-weight: 600; }
 .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; padding: 0 2px; }
 .chk input { accent-color: var(--accent); width: 16px; height: 16px; }
+.soon-grp { display: inline-flex; align-items: center; gap: 4px; }
 .count { margin-left: auto; color: var(--muted); font-size: 13px; }
 .filters-btn { display: none; }
 
@@ -143,6 +144,9 @@ select { cursor: pointer; }
   .controls.open { max-height: 85vh; overflow-y: auto; }
   .filters .chk { flex: 1 1 calc(50% - 5px); }
   .filters select { flex: 1 1 calc(50% - 5px); min-width: 0; }
+  .filters .soon-grp { flex: 1 1 100%; }
+  .filters .soon-grp .chk { flex: 0 0 auto; }
+  .filters .soon-grp select { flex: 1 1 auto; }
   .hide-sm { display: none; }
   .foot-bar { gap: 12px; }
 }
