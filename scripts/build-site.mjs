@@ -70,7 +70,7 @@ async function eachLine(name, fn) {
   }
 }
 
-async function enrich(titles) {
+export async function enrich(titles) {
   const wanted = new Map(); // normalized title -> candidates[]
   for (const t of titles) for (const { k } of keysFor(t)) wanted.set(k, []);
 
@@ -120,14 +120,17 @@ async function enrich(titles) {
     return a && a.votes >= 1000 && (!b || a.votes >= 10 * b.votes) ? a : null;
   };
 
-  const stats = { year: 0, crossType: 0, dominant: 0, single: 0, none: 0 };
+  const stats = { bgName: 0, year: 0, crossType: 0, dominant: 0, single: 0, none: 0 };
   for (const t of titles) {
     const series = !['MOVIE', 'STANDALONE'].includes(t.type);
     const allowed = series ? SERIES_TYPES : MOVIE_TYPES;
     const all = new Map();
-    for (const { k, bg } of keysFor(t)) {
+    const hitBg = new Set(), hitLatin = new Set(); // tconsts found by the Bulgarian / the Latin name
+    const keys = keysFor(t);
+    for (const { k, bg } of keys) {
       for (const c of wanted.get(k) || []) {
         if (bg && c.aka !== null && c.aka !== 'BG') continue;
+        (bg ? hitBg : hitLatin).add(c.tconst);
         const prev = all.get(c.tconst);
         if (!prev || (prev.aka !== null && c.aka === null)) all.set(c.tconst, c);
       }
@@ -142,8 +145,19 @@ async function enrich(titles) {
     // The title's own name always wins over an alternate title; alternate titles are used
     // only in the safest steps.
     let best, how;
+    // 0. Bulgarian productions (HBO marks Bulgarian as the original audio): HBO's year for a series is
+    //    often the date it was added, so the year steps can pick a newer foreign namesake. A title of
+    //    the same kind found both by its Bulgarian name (own title or Bulgarian alternate title) and by
+    //    its Latin name is the work itself, e.g. "Под прикритие" / "Undercover" (2011).
+    const hboBg = (t.audio || []).includes('Български - Оригинал');
+    const needLatin = keys.some(x => !x.bg);
+    const bgNamed = hboBg ? same(cands).filter(c => hitBg.has(c.tconst) && (!needLatin || hitLatin.has(c.tconst))) : [];
+    // Outside the ±1 year window only when no rated title of the same kind has exactly HBO's year
+    // (e.g. "Анна (2022)" is the 2022 Bulgarian film, not the 2019 "Anna" whose Bulgarian title is "Анна").
+    const exact = same(own).some(c => t.year && c.year === t.year && c.votes >= 20);
+    if ((best = near(bgNamed)[0] || (!exact && [...bgNamed].sort(byVotes)[0]))) how = 'bgName';
     // 1. Same kind (film/series), premiere year within ±1.
-    if ((best = near(same(own))[0] || near(same(aka))[0])) how = 'year';
+    else if ((best = near(same(own))[0] || near(same(aka))[0])) how = 'year';
     // 2. Other kind (e.g. HBO "miniseries" that IMDb lists as a film), same year, some votes.
     else if ((best = near(own).find(c => c.votes >= 100))) how = 'crossType';
     // 3. HBO often gives the date it added a series instead of its premiere: take a dominant
