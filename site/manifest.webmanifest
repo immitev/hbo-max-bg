@@ -1,0 +1,17 @@
+{
+  "name": "Търсачката за HBO Max",
+  "short_name": "Търсачката",
+  "description": "Целият каталог на HBO Max с български дублаж и субтитри, IMDb рейтинг, възраст, жанр, нови и изтичащи заглавия.",
+  "lang": "bg",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f0e13",
+  "theme_color": "#0f0e13",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

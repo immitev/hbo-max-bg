@@ -1,4 +1,5 @@
-"""Draws the link-preview image (site/share.png, 1200x630) and the home-screen icon (site/icon.png, 180x180).
+"""Draws the link-preview image (site/share.png, 1200x630) and the icons (site/icon.png 180 for iOS,
+favicon.png 32, icon-192/512.png and icon-maskable.png for the web app manifest).
 
 Run on Windows (uses Segoe UI): python scripts/make-images.py
 The images hold no catalog numbers, so they don't go stale between scans.
@@ -142,19 +143,54 @@ def og():
     img.save(ROOT / 'site' / 'share.png', optimize=True)
 
 
-def icon():
-    S = 180
-    img = glow((S, S), (150, 20), 90, ACCENT, 0.35)
+def icon_art(size, zoom=1.0, round_corners=False):
+    """Magnifier with a play button: "the search engine for what to watch".
+
+    Drawn on a 512 grid at 4x and scaled down. zoom > 1 enlarges the glyph for tiny favicons;
+    zoom 1 keeps it inside the 80% circle that maskable (Android) icons may crop to.
+    """
+    k, W = 4, 512 * 4
+    mask = Image.radial_gradient('L').resize((W * 2, W * 2)).crop((240, 1650, 240 + W, 1650 + W))
+    img = Image.composite(Image.new('RGB', (W, W), BG), Image.new('RGB', (W, W), (57, 48, 93)), mask)
     d = ImageDraw.Draw(img)
-    f = font('seguibl.ttf', 76)
-    d.text((S / 2, 80), 'БГ', font=f, fill=TEXT, anchor='mm')
-    for i, c in enumerate((WHITE, GREEN, RED)):
-        y = 128 + i * 12
-        d.rectangle((40, y, 140, y + 11), fill=c)
-    img.save(ROOT / 'site' / 'icon.png', optimize=True)
+    ink, rim = (23, 19, 41), (250, 249, 255)
+
+    def pt(x, y):  # grid point, zoomed around the centre
+        return (256 + (x - 256) * zoom) * k, (256 + (y - 256) * zoom) * k
+
+    def disc(x, y, r, c):
+        (cx, cy), r = pt(x, y), r * zoom * k
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=c)
+
+    d.polygon([pt(282, 326), pt(326, 282), pt(400, 356), pt(356, 400)], fill=rim)  # handle
+    disc(378, 378, 31, rim)
+    disc(222, 222, 154, rim)  # lens rim
+    disc(222, 222, 111, ink)
+    x, y, r = 216, 224, 79    # play triangle with rounded corners
+    tri = [(x - .52 * r, y - .87 * r), (x + r, y), (x - .52 * r, y + .87 * r)]
+    d.polygon([pt(*p) for p in tri], fill=ACCENT)
+    d.line([pt(*p) for p in tri + tri[:1]], fill=ACCENT, width=round(.22 * r * zoom * k))
+    for p in tri:
+        disc(*p, .11 * r, ACCENT)
+
+    img = img.convert('RGBA')
+    if round_corners:
+        m = Image.new('L', (W, W))
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, W - 1, W - 1), radius=W * 0.22, fill=255)
+        img.putalpha(m)
+    return img.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def icon():
+    site = ROOT / 'site'
+    icon_art(180).convert('RGB').save(site / 'icon.png', optimize=True)  # apple-touch: iOS rounds it
+    icon_art(32, zoom=1.2, round_corners=True).save(site / 'favicon.png', optimize=True)
+    for n in (192, 512):
+        icon_art(n, zoom=1.08, round_corners=True).save(site / f'icon-{n}.png', optimize=True)
+    icon_art(512).convert('RGB').save(site / 'icon-maskable.png', optimize=True)
 
 
 if __name__ == '__main__':
     og()
     icon()
-    print('Wrote site/share.png and site/icon.png')
+    print('Wrote site/share.png and the icons')
