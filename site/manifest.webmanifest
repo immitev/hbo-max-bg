@@ -3,7 +3,7 @@
   "short_name": "Търсачката",
   "description": "Целият каталог на HBO Max с български дублаж и субтитри, IMDb рейтинг, възраст, жанр, нови и изтичащи заглавия.",
   "lang": "bg",
-  "id": "./",
+  "id": "/hbo-max-bg/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

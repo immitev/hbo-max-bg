@@ -213,3 +213,26 @@ select { cursor: pointer; }
   border: 1px solid rgba(255, 150, 60, .55); color: #ff9a3c; vertical-align: 2px; white-space: nowrap; cursor: default; }
 .badge-leaving.urgent { border-color: rgba(255, 99, 99, .6); color: #ff6b6b; background: rgba(255, 99, 99, .08); }
 .about .link-btn { font-size: inherit; color: var(--text); }
+
+/* Collection pages (/bg-dublazh/ etc.) and the links to them. */
+.picks { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 14px; color: var(--muted); }
+main > .picks { padding: 18px 14px 28px; border-top: 1px solid var(--line); margin-top: 8px; }
+.picks a { color: var(--muted); }
+.picks a:hover { color: var(--accent); }
+.picks b { color: var(--text); }
+.seo .crumb { margin: 0 0 6px; }
+.seo .crumb a { color: var(--muted); text-decoration: none; }
+.seo .crumb a:hover { color: var(--text); }
+.seo .brand-sm { font-weight: 800; color: var(--text); margin-right: 4px; }
+.seo .page-h { font-size: clamp(24px, 3.4vw, 34px); line-height: 1.2; margin: 0; }
+.seo .open-app { display: inline-block; margin: 4px 0 12px; padding: 9px 16px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
+.seo .open-app:hover { filter: brightness(1.1); }
+.seo-list { list-style: none; margin: 0; padding-left: 0; }
+.seo-list .item { grid-template-columns: 1fr auto; padding: 9px 14px; }
+.seo-list .imdb { color: var(--gold); font-weight: 600; text-decoration: none; white-space: nowrap; }
+@media (max-width: 640px) {
+  .seo-list .item { grid-template-columns: 1fr auto; padding: 9px 6px; }
+  .seo-list .main, .seo-list .imdb { grid-row: auto; grid-column: auto; }
+}
+.seo-more { color: var(--muted); padding: 0 14px 24px; }
+.seo-more a { color: var(--accent); }

@@ -16,7 +16,7 @@
   <link rel="canonical" href="https://immitev.github.io/hbo-max-bg/">
   <meta name="theme-color" content="#0f0e13">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="HBO Max на български">
+  <meta property="og:site_name" content="Търсачката за HBO Max">
   <meta property="og:locale" content="bg_BG">
   <meta property="og:url" content="https://immitev.github.io/hbo-max-bg/">
   <meta property="og:title" content="Най-бързият начин да намериш търсеното в каталога на HBO Max">
@@ -35,6 +35,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="apple-mobile-web-app-title" content="Търсачката">
   <link rel="stylesheet" href="style.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "Търсачката за HBO Max", "alternateName": "HBO Max – търсачката, която ти трябва", "url": "https://immitev.github.io/hbo-max-bg/", "inLanguage": "bg", "description": "Целият каталог на HBO Max с български дублаж и субтитри, IMDb рейтинг, възраст, жанр, нови и изтичащи заглавия."}</script>
 </head>
 <body>
   <header class="top">
@@ -135,6 +136,7 @@
     <img id="peek" class="peek" alt="" referrerpolicy="no-referrer" hidden>
     <p id="empty" class="empty" hidden>Няма заглавия по тези филтри.</p>
     <div id="more" class="more" hidden><button id="moreBtn">Покажи още</button></div>
+    <nav class="picks" aria-label="Подборки"><span>Подборки:</span><a href="bg-dublazh/">БГ дублаж</a><a href="animacii-bg-dublazh/">Анимации с БГ дублаж</a><a href="bg-subtitri/">БГ субтитри</a><a href="bulgarski/">Български</a><a href="novi/">Нови</a><a href="iztichashti/">Изтичащи</a></nav>
   </main>
 
   <footer class="foot">
@@ -156,6 +158,7 @@
     <p>Възрастта на значката е по-строгата от американската (MPA/TV Parental Guidelines) и германската (FSK) оценка от TMDB. Ако TMDB няма оценка, се ползва тази на HBO Max в България (NICAM). Задръжте мишката върху значката, за да видите всяка от тях. Американските оценки са превърнати в приблизителна възраст (PG = 8+, TV-PG = 10+, PG-13 = 13+, TV-14 = 14+, R/TV-MA = 17+).</p>
     <p>Information courtesy of IMDb (<a href="https://www.imdb.com" target="_blank" rel="noopener">https://www.imdb.com</a>). Used with permission. Връзките с IMDb са подбрани автоматично по заглавие и година. Ако няма сигурно съвпадение, връзката води към търсене в IMDb.</p>
     <p class="tmdb"><a href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src="tmdb-logo.svg" alt="TMDB" height="12"></a> This website uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+    <p>Готови списъци с обикновен текст: <a href="bg-dublazh/">БГ дублаж</a>, <a href="animacii-bg-dublazh/">анимации с БГ дублаж</a>, <a href="bg-subtitri/">БГ субтитри</a>, <a href="bulgarski/">български</a>, <a href="novi/">нови</a> и <a href="iztichashti/">изтичащи</a>.</p>
     <p><button type="button" class="link-btn" id="privacyLink">Политика на поверителност</button></p>
   </dialog>
   <dialog id="privacy" class="about">

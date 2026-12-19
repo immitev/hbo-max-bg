@@ -11,6 +11,7 @@ import zlib from 'node:zlib';
 import readline from 'node:readline';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
+import { writeSeoPages } from './seo-pages.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, '_site');
@@ -281,6 +282,7 @@ async function main() {
   }
   markBulgarian(data.titles);
   fs.writeFileSync(path.join(out, 'data.json'), JSON.stringify(data));
+  writeSeoPages(out, data, v);
   console.log(`Wrote ${path.relative(root, out)}/data.json with ${data.titles.length} titles.`);
 }
 

@@ -539,3 +539,6 @@ $('privacyLink').addEventListener('click', () => { $('about').close(); $('privac
 }));
 
 init();
+
+// Installable web app; the service worker only falls back to its copy when offline.
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
