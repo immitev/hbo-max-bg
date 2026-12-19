@@ -114,7 +114,7 @@ function page(c, rows, total, all, updated, built, v) {
 <body class="seo">
   <header class="top">
     <div class="wrap">
-      <p class="crumb"><a href="../"><span class="brand-sm">HBO Max</span> търсачката, която ти трябва</a></p>
+      <p class="crumb"><a href="../"><span class="brand-sm">HBO Max</span> търсачката за родители и ценители</a></p>
       <h1 class="page-h">${esc(c.title)}</h1>
       <p class="summary">${esc(desc)} Обновено на ${esc(fmtDate(updated))}</p>
       <p><a class="open-app" href="../${c.app ? '?' + esc(c.app) : ''}">Отвори в търсачката с филтри →</a></p>

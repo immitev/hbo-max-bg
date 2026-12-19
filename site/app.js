@@ -155,10 +155,11 @@ async function init() {
   const bg = titles.filter(t => t.bgSubs).length;
   const dub = titles.filter(t => t.bgAudio).length;
   const bgo = titles.filter(t => t.bgOrig).length;
+  const bgLabel = '<span class="bg-full">български</span><span class="bg-short">БГ</span>';
   $('summary').innerHTML =
     `<b>${titles.length}</b> заглавия, ` +
-    `<b>${bg}</b> с БГ субтитри и <b>${dub}</b> с БГ дублаж` +
-    (bgo ? `, <b>${bgo}</b> БГ продукции` : '');
+    `<b>${bg}</b> с ${bgLabel} субтитри и <b>${dub}</b> с ${bgLabel} дублаж` +
+    (bgo ? `, <b>${bgo}</b> ${bgLabel} продукции` : '');
   $('summary').insertAdjacentHTML('beforeend', ' ·' + updatedBadge(data.updatedAt));
   // Keep the tooltip inside the screen.
   const upd = $('summary').querySelector('.upd'), tip = upd.querySelector('.upd-tip');
