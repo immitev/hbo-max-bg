@@ -190,6 +190,8 @@ function readUrl() {
   const p = new URLSearchParams(location.search);
   $('q').value = p.get('q') || '';
   S.type = ['movie', 'short', 'series'].includes(p.get('t')) ? p.get('t') : 'all';
+  S.view = p.get('v') === 'grid' ? 'grid' : 'list';
+  setView();
   // Language: one of orig / dub / subs / all. Older links used separate o=1, bg=1 and dub=0 flags.
   const lang = p.get('lang') || (p.get('o') === '1' ? 'orig' : p.get('dub') !== '0' ? 'dub' : p.get('bg') === '1' ? 'subs' : 'all');
   $('lang').value = ['orig', 'dub', 'subs', 'all'].includes(lang) ? lang : 'dub';
@@ -209,6 +211,7 @@ function writeUrl() {
   const p = new URLSearchParams();
   if ($('q').value.trim()) p.set('q', $('q').value.trim());
   if (S.type !== 'all') p.set('t', S.type);
+  if (S.view === 'grid') p.set('v', 'grid');
   if ($('lang').value !== 'dub') p.set('lang', $('lang').value);
   if ($('new').checked) p.set('new', '1');
   if ($('soon').checked) p.set('soon', '1');
@@ -259,6 +262,24 @@ function bind() {
     document.querySelectorAll('#type button').forEach(x => x.classList.toggle('on', x === b));
     apply();
   }));
+  document.querySelectorAll('#view button').forEach(b => b.addEventListener('click', () => {
+    if (S.view === b.dataset.v) return;
+    S.view = b.dataset.v;
+    setView();
+    track('view', { view: S.view });
+    apply();
+  }));
+  // Poster grid on a touch screen: the first tap shows the details, a second tap opens HBO Max.
+  $('list').addEventListener('click', e => {
+    const a = e.target.closest('.card .poster');
+    if (!a || matchMedia('(hover: hover)').matches) return;
+    const card = a.closest('.card');
+    if (card.classList.contains('open')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    $('list').querySelectorAll('.card.open').forEach(c => c.classList.remove('open'));
+    card.classList.add('open');
+  });
   // Larger poster next to the thumbnail on hover (devices with a mouse only).
   if (matchMedia('(hover: hover)').matches) {
     const peek = $('peek');
@@ -268,7 +289,7 @@ function bind() {
       if (!peek.src.includes('&r=1')) setTimeout(() => { peek.src += '&r=1'; }, 400);
     });
     $('list').addEventListener('mouseover', e => {
-      const a = e.target.closest('.poster');
+      const a = S.view === 'grid' ? null : e.target.closest('.poster');
       if (a === cur) return;
       cur = a;
       const img = a && a.querySelector('img');
@@ -522,10 +543,46 @@ function item(t) {
   </article>`;
 }
 
+function setView() {
+  $('list').classList.toggle('grid', S.view === 'grid');
+  document.querySelectorAll('#view button').forEach(b => {
+    b.classList.toggle('on', b.dataset.v === S.view);
+    b.setAttribute('aria-pressed', b.dataset.v === S.view);
+  });
+}
+
+// Poster grid: only the poster; the details appear over it on hover, focus or a first tap.
+function card(t) {
+  const name = t.name || t.orig;
+  const meta = [t.year || '', typeLabel(t), fmtLen(t.len, !MOVIE_TYPES.has(t.type))].filter(Boolean).join(' · ');
+  const href = `https://www.hbomax.com${esc(t.url)}`;
+  const img = t.img
+    ? `<img src="${esc(t.img)}?w=300&amp;f=webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">`
+    : '';
+  const tags = (t.imdb?.genres || []).slice(0, 2).map(g =>
+    `<button type="button" class="tag" data-g="${esc(g)}" title="Покажи само ${esc(genreLabel(g))}">${esc(genreLabel(g))}</button>`).join('');
+  return `<article class="item card" data-u="${esc(t.url)}">
+    <a class="poster" href="${href}" target="_blank" rel="noopener" aria-label="${esc(name)}"><span class="ph">${esc(name)}</span>${img}</a>
+    <div class="card-info">
+      <a class="title" href="${href}" target="_blank" rel="noopener" tabindex="-1">${esc(name)}</a>${t.isNew ? '<span class="badge-new">ново</span>' : ''}${leavingBadge(t)}
+      ${t.orig && t.orig !== t.name ? `<div class="meta orig">${esc(t.orig)}</div>` : ''}
+      <div class="meta">${esc(meta)}</div>
+      <div class="card-row">
+        ${ageBadge(t)}
+        ${t.bgSubs ? `<span class="ico ok" title="С български субтитри" aria-label="С български субтитри">${ICON_SUBS}</span>` : ''}
+        ${t.bgOrig ? '<span class="ico bgo" title="Българска продукция" aria-label="Българска продукция">БГ</span>'
+          : t.bgAudio ? `<span class="ico ok" title="Български дублаж" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
+        ${imdbLink(t)}
+      </div>
+      ${tags ? `<div class="tags">${tags}</div>` : ''}
+    </div>
+  </article>`;
+}
+
 function renderMore() {
   if (S.shown >= S.rows.length) { $('more').hidden = true; return; }
   const next = S.rows.slice(S.shown, S.shown + PAGE);
-  $('list').insertAdjacentHTML('beforeend', next.map(item).join(''));
+  $('list').insertAdjacentHTML('beforeend', next.map(S.view === 'grid' ? card : item).join(''));
   S.shown += next.length;
   $('more').hidden = S.shown >= S.rows.length;
 }
