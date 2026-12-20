@@ -276,3 +276,20 @@ main > .picks { padding: 18px 14px 28px; border-top: 1px solid var(--line); marg
   .card-row .imdb { flex-direction: row; align-items: baseline; gap: 3px; }
   .card-row .imdb small { display: none; }
 }
+
+/* Badges: open symbols (design by Astra). A solid age tile, unboxed subtitle/dub symbols, plain БГ. */
+.langs { align-items: center; }
+.pill.age, .ico { display: inline-grid; place-items: center; height: 24px; flex: none; border-radius: 6px; line-height: 1; border: 1px solid transparent; }
+.pill.age, .card-row .pill.age { min-width: 36px; padding: 0 5px; font-variant-numeric: tabular-nums; }
+.ico { width: 28px; }
+.ico svg { width: 20px; height: 20px; }
+.ico.no { opacity: 1; color: #b7b2c5; }
+.ico.no::after { content: none; }
+.ico.bgo { font-size: 12px; font-weight: 700; letter-spacing: 0; }
+.ico.ok, .ico.no, .ico.bgo { background: transparent; border-color: transparent; }
+.ico.ok, .ico.bgo { color: #edeaf6; }
+.pill.age { background: var(--muted); color: #121119; border: none; }
+.pill.age-low { background: var(--ok); }
+.pill.age-mid { background: var(--gold); }
+.pill.age-high { background: #ff9a3c; }
+.pill.age-adult { background: #ff858b; }
