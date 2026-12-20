@@ -180,7 +180,7 @@ async function init() {
     };
     b.addEventListener('mouseenter', put);
     b.addEventListener('focus', put);
-    b.addEventListener('click', () => { b.focus(); track('tagline_tip', { who: b.firstChild.textContent }); });
+    b.addEventListener('click', () => b.focus());
   });
 
   const genreCount = {};
