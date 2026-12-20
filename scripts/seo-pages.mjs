@@ -58,7 +58,7 @@ export const COLLECTIONS = [
     title: 'Филми и сериали в HBO Max с български субтитри',
     intro: n => `${n} заглавия в HBO Max България имат български субтитри. Ето най-високо оценените в IMDb.`,
     pick: subs, sort: byRating, max: 500 },
-  { slug: 'bulgarski', nav: 'Български', app: 'lang=orig',
+  { slug: 'bulgarski', nav: 'Български филми', app: 'lang=orig',
     title: 'Български филми и сериали в HBO Max',
     intro: n => `${n} български продукции в каталога на HBO Max, подредени по рейтинг в IMDb.`,
     pick: t => t.bgOrig, sort: byRating },
@@ -78,6 +78,9 @@ export const COLLECTIONS = [
     pick: (t, now) => { const d = leftDays(t, now); return t.bgAudio && d != null && d <= 30; },
     sort: (a, b) => Date.parse(a.until) - Date.parse(b.until) || byRating(a, b), date: t => `до ${dayMonth(Date.parse(t.until))}` },
 ];
+
+// The links under "Често търсени", here and on the main page (site/index.html).
+const OFTEN = ['bulgarski', 'animacii-bg-dublazh', 'za-6-godishni-bg-dublazh', 'iztichashti-bg-dublazh'];
 
 function row(t, c) {
   const meta = [
@@ -100,7 +103,7 @@ function row(t, c) {
 function page(c, rows, total, all, updated, built, v) {
   const url = `${SITE}${c.slug}/`;
   const desc = c.intro(total);
-  const nav = all.map(o => o === c
+  const nav = OFTEN.map(slug => all.find(o => o.slug === slug)).map(o => o === c
     ? `<b aria-current="page">${esc(o.nav)}</b>`
     : `<a href="../${o.slug}/">${esc(o.nav)}</a>`).join('');
   const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: c.title, description: desc, url, inLanguage: 'bg',
@@ -137,7 +140,7 @@ function page(c, rows, total, all, updated, built, v) {
       <h1 class="page-h">${esc(c.title)}</h1>
       <p class="summary">${esc(desc)} Обновено на ${esc(fmtDate(updated))}</p>
       <p><a class="open-app" href="../${c.app ? '?' + esc(c.app) : ''}">Отвори в търсачката с филтри →</a></p>
-      <nav class="picks" aria-label="Подборки">${nav}</nav>
+      <nav class="picks" aria-label="Често търсени"><span>Често търсени:</span>${nav}</nav>
     </div>
   </header>
   <main class="wrap">
