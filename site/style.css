@@ -289,9 +289,10 @@ main > .picks { padding: 18px 14px 28px; border-top: 1px solid var(--line); marg
 .pill.age-mid { color: var(--gold); }
 .pill.age-high { color: #ff9a3c; }
 .pill.age-adult { color: #ff858b; }
-/* Fixed columns, so the age, subtitle and dub badges line up from row to row even when one is missing. */
+/* The age badge keeps its own column, so it lines up from row to row; the subtitle and dub icons follow it
+   without gaps (the dub icon moves up when there are no BG subtitles). The width stays the same either way. */
 .langs { display: grid; grid-template-columns: 50px 28px 28px; align-items: center; }
 .langs > * { grid-row: 1; }
 .langs .age { grid-column: 1; justify-self: start; }
-.langs .subs { grid-column: 2; }
-.langs .dub { grid-column: 3; }
+.langs .subs, .langs .dub { grid-column: 2; }
+.langs .subs + .dub { grid-column: 3; }
