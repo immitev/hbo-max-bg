@@ -31,6 +31,13 @@ function score(t) {
   const v = t.imdb.votes, m = 3000, C = 6.4;
   return (v / (v + m)) * t.imdb.rating + (m / (v + m)) * C;
 }
+// Age as the site shows it (site/app.js): the stricter of the US and German ratings from TMDB, else HBO's NICAM age.
+const US_AGE = { G: 0, 'TV-Y': 0, 'TV-G': 0, 'TV-Y7': 7, PG: 8, 'TV-PG': 10, 'PG-13': 13, 'TV-14': 14, R: 17, 'TV-MA': 17, 'NC-17': 18 };
+function ageOf(t) {
+  const tmdb = [t.cert?.us != null ? US_AGE[t.cert.us] ?? null : null, t.cert?.de != null ? Number(t.cert.de) : null].filter(n => n != null);
+  if (tmdb.length) return Math.max(...tmdb);
+  return t.age == null ? null : t.age === 'AL' ? 0 : Number(t.age);
+}
 const byRating = (a, b) => score(b) - score(a) || String(a.name).localeCompare(String(b.name), 'bg');
 
 // `app` is the query string that opens the same selection in the interactive site.
@@ -43,6 +50,10 @@ export const COLLECTIONS = [
     title: 'Анимационни филми и сериали в HBO Max с български дублаж',
     intro: n => `${n} анимации в HBO Max България с българско аудио, подходящи за гледане с деца, подредени по рейтинг в IMDb.`,
     pick: t => t.bgAudio && (t.imdb?.genres || []).includes('Animation'), sort: byRating },
+  { slug: 'za-6-godishni-bg-dublazh', nav: 'За 6-годишни с БГ дублаж', app: 'a=6',
+    title: 'Филми и сериали за деца до 6 години в HBO Max с български дублаж',
+    intro: n => `${n} заглавия в HBO Max България с българско аудио и възрастово ограничение до 6+, подредени по рейтинг в IMDb.`,
+    pick: t => { const a = ageOf(t); return t.bgAudio && a != null && a <= 6; }, sort: byRating },
   { slug: 'bg-subtitri', nav: 'БГ субтитри', app: 'lang=subs',
     title: 'Филми и сериали в HBO Max с български субтитри',
     intro: n => `${n} заглавия в HBO Max България имат български субтитри. Ето най-високо оценените в IMDb.`,
@@ -60,6 +71,11 @@ export const COLLECTIONS = [
     title: 'Изтичащи от HBO Max през следващите 30 дни',
     intro: n => `${n} филма и сериала, които HBO Max България ще свали през следващите 30 дни. Гледайте ги, докато са налични.`,
     pick: (t, now) => { const d = leftDays(t, now); return d != null && d <= 30; },
+    sort: (a, b) => Date.parse(a.until) - Date.parse(b.until) || byRating(a, b), date: t => `до ${dayMonth(Date.parse(t.until))}` },
+  { slug: 'iztichashti-bg-dublazh', nav: 'Изтичащи с БГ дублаж', app: 'soon=1&s=leaving',
+    title: 'Изтичащи от HBO Max с български дублаж през следващите 30 дни',
+    intro: n => `${n} филма и сериала с българско аудио, които HBO Max България ще свали през следващите 30 дни.`,
+    pick: (t, now) => { const d = leftDays(t, now); return t.bgAudio && d != null && d <= 30; },
     sort: (a, b) => Date.parse(a.until) - Date.parse(b.until) || byRating(a, b), date: t => `до ${dayMonth(Date.parse(t.until))}` },
 ];
 
