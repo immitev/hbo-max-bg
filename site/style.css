@@ -232,11 +232,11 @@ main > .picks { padding: 18px 14px 28px; border-top: 1px solid var(--line); marg
 .seo .open-app { display: inline-block; margin: 4px 0 12px; padding: 9px 16px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
 .seo .open-app:hover { filter: brightness(1.1); }
 .seo-list { list-style: none; margin: 0; padding-left: 0; }
-.seo-list .item { grid-template-columns: 1fr auto; padding: 9px 14px; }
+.seo-list .item { grid-template-columns: auto 1fr auto; padding: 9px 14px; }
 .seo-list .imdb { color: var(--gold); font-weight: 600; text-decoration: none; white-space: nowrap; }
 @media (max-width: 640px) {
-  .seo-list .item { grid-template-columns: 1fr auto; padding: 9px 6px; }
-  .seo-list .main, .seo-list .imdb { grid-row: auto; grid-column: auto; }
+  .seo-list .item { grid-template-columns: auto 1fr auto; padding: 9px 6px; }
+  .seo-list .poster, .seo-list .main, .seo-list .imdb { grid-row: auto; grid-column: auto; align-self: center; }
 }
 .seo-more { color: var(--muted); padding: 0 14px 24px; }
 .seo-more a { color: var(--accent); }

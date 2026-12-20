@@ -74,7 +74,10 @@ function row(t, c) {
   ].filter(Boolean).join(' · ');
   const r = t.imdb?.rating;
   const imdb = r ? `<a class="imdb" href="https://www.imdb.com/title/${esc(t.imdb.id)}/" target="_blank" rel="noopener" title="Рейтинг в IMDb">★ ${r.toFixed(1)}</a>` : '';
-  return `<li class="item"><div class="main"><a class="title" href="https://www.hbomax.com${esc(t.url)}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>` +
+  const href = `https://www.hbomax.com${esc(t.url)}`;
+  const img = t.img ? `<img src="${esc(t.img)}?w=96&amp;f=webp" alt="" width="48" height="72" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+  return `<li class="item"><a class="poster" href="${href}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">${img}</a>` +
+    `<div class="main"><a class="title" href="${href}" target="_blank" rel="noopener">${esc(t.name || t.orig)}</a>` +
     `<div class="meta">${esc(meta)}</div></div>${imdb}</li>`;
 }
 
