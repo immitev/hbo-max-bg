@@ -111,8 +111,6 @@ select { cursor: pointer; }
 .ico { position: relative; display: inline-grid; place-items: center; width: 28px; height: 24px; border-radius: 999px;
   border: 1px solid var(--line); color: var(--muted); cursor: default; }
 .ico.ok { border-color: rgba(67, 211, 152, .45); color: var(--ok); background: rgba(67, 211, 152, .08); }
-.ico.no { opacity: .55; }
-.ico.no::after { content: ''; position: absolute; width: 18px; height: 2px; background: currentColor; transform: rotate(-35deg); border-radius: 2px; }
 .imdb {
   display: inline-flex; align-items: baseline; gap: 5px; min-width: 86px; justify-content: flex-end;
   text-decoration: none; font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -283,10 +281,8 @@ main > .picks { padding: 18px 14px 28px; border-top: 1px solid var(--line); marg
 .pill.age, .card-row .pill.age { min-width: 36px; padding: 0 5px; font-variant-numeric: tabular-nums; }
 .ico { width: 28px; }
 .ico svg { width: 20px; height: 20px; }
-.ico.no { opacity: 1; color: #b7b2c5; }
-.ico.no::after { content: none; }
 .ico.bgo { font-size: 12px; font-weight: 700; letter-spacing: 0; }
-.ico.ok, .ico.no, .ico.bgo { background: transparent; border-color: transparent; }
+.ico.ok, .ico.bgo { background: transparent; border-color: transparent; }
 .ico.ok, .ico.bgo { color: #edeaf6; }
 .pill.age { background: var(--muted); color: #121119; border: none; }
 .pill.age-low { background: var(--ok); }

@@ -497,8 +497,6 @@ function imdbLink(t) {
 
 const svg = body => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 const ICON_SUBS = svg('<rect x="2" y="4.5" width="20" height="15" rx="3"/><path d="M6 11h4m4 0h4M6 15h7m3 0h2"/>');
-// The caption frame is broken where the slash crosses it.
-const ICON_SUBS_OFF = svg('<path d="M8 4.5h11a3 3 0 0 1 3 3V16M16 19.5H5a3 3 0 0 1-3-3V8M6 15h4m5-4h3M2 2l20 20"/>');
 const ICON_AUDIO = svg('<path d="M11 4 5.5 9H2v6h3.5l5.5 5zM15 9a4.5 4.5 0 0 1 0 6M18 5.5a9 9 0 0 1 0 13"/>');
 
 function leavingBadge(t) {
@@ -536,7 +534,7 @@ function item(t) {
     </div>
     <div class="langs">
       ${ageBadge(t)}
-      <span class="ico${t.bgSubs ? ' ok' : ' no'}" role="img" title="${esc((t.bgSubs ? 'С български субтитри' : 'Без български субтитри') + ' · ' + subsTip)}" aria-label="${t.bgSubs ? 'С български субтитри' : 'Без български субтитри'}">${t.bgSubs ? ICON_SUBS : ICON_SUBS_OFF}</span>
+      ${t.bgSubs ? `<span class="ico ok" role="img" title="${esc('С български субтитри · ' + subsTip)}" aria-label="С български субтитри">${ICON_SUBS}</span>` : ''}
       ${t.bgOrig ? `<span role="img" class="ico bgo" title="${esc('Българска продукция · ' + audioTip)}" aria-label="Българска продукция">БГ</span>`
         : t.bgAudio ? `<span role="img" class="ico ok" title="${esc('Български дублаж · ' + audioTip)}" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
     </div>
@@ -571,7 +569,7 @@ function card(t) {
       <div class="meta">${esc(meta)}</div>
       <div class="card-row">
         ${ageBadge(t)}
-        <span class="ico${t.bgSubs ? ' ok' : ' no'}" role="img" title="${t.bgSubs ? 'С български субтитри' : 'Без български субтитри'}" aria-label="${t.bgSubs ? 'С български субтитри' : 'Без български субтитри'}">${t.bgSubs ? ICON_SUBS : ICON_SUBS_OFF}</span>
+        ${t.bgSubs ? `<span class="ico ok" role="img" title="С български субтитри" aria-label="С български субтитри">${ICON_SUBS}</span>` : ''}
         ${t.bgOrig ? '<span role="img" class="ico bgo" title="Българска продукция" aria-label="Българска продукция">БГ</span>'
           : t.bgAudio ? `<span role="img" class="ico ok" title="Български дублаж" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
         ${imdbLink(t)}
