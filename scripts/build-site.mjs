@@ -204,8 +204,8 @@ async function tmdbEnrich(titles) {
   let cache = {};
   try { cache = JSON.parse(fs.readFileSync(tmdbCacheFile, 'utf8')); } catch (_) {}
   const now = Date.now();
-  // Entries from before original-language support have no `lang` key and are fetched again.
-  const fresh = e => e && 'lang' in e && now - e.at < TMDB_TTL_DAYS * 86400000;
+  // Entries from before original-language or country support lack `lang` or `oc` and are fetched again.
+  const fresh = e => e && 'lang' in e && 'oc' in e && now - e.at < TMDB_TTL_DAYS * 86400000;
   const ids = [...new Set(titles.filter(t => t.imdb).map(t => t.imdb.id))];
   const todo = ids.filter(id => !fresh(cache[id]));
   console.log(`TMDB: ${ids.length - todo.length} cached, fetching ${todo.length}…`);
@@ -217,19 +217,26 @@ async function tmdbEnrich(titles) {
       try {
         const f = await get(`/find/${id}?external_source=imdb_id`);
         const movie = (f.movie_results || [])[0], tv = (f.tv_results || [])[0];
-        const entry = { at: now, us: null, de: null, lang: (movie || tv)?.original_language || null };
+        const entry = { at: now, us: null, de: null, lang: (movie || tv)?.original_language || null, oc: null };
+        // Country of origin: TMDB's origin_country, else the production countries.
+        const countries = d => {
+          const oc = (d.origin_country || []).length ? d.origin_country : (d.production_countries || []).map(c => c.iso_3166_1);
+          return oc.length ? [...new Set(oc)].slice(0, 4) : null;
+        };
         if (movie) {
-          const r = await get(`/movie/${movie.id}/release_dates`);
+          const d = await get(`/movie/${movie.id}?append_to_response=release_dates`);
           for (const c of ['US', 'DE']) {
-            const rel = (r.results || []).find(x => x.iso_3166_1 === c);
-            entry[c.toLowerCase()] = rel ? strictest(c, rel.release_dates.map(d => d.certification)) : null;
+            const rel = (d.release_dates?.results || []).find(x => x.iso_3166_1 === c);
+            entry[c.toLowerCase()] = rel ? strictest(c, rel.release_dates.map(x => x.certification)) : null;
           }
+          entry.oc = countries(d);
           entry.tmdb = `movie/${movie.id}`;
         } else if (tv) {
-          const r = await get(`/tv/${tv.id}/content_ratings`);
+          const d = await get(`/tv/${tv.id}?append_to_response=content_ratings`);
           for (const c of ['US', 'DE']) {
-            entry[c.toLowerCase()] = strictest(c, (r.results || []).filter(x => x.iso_3166_1 === c).map(x => x.rating));
+            entry[c.toLowerCase()] = strictest(c, (d.content_ratings?.results || []).filter(x => x.iso_3166_1 === c).map(x => x.rating));
           }
+          entry.oc = countries(d);
           entry.tmdb = `tv/${tv.id}`;
         }
         cache[id] = entry;
@@ -248,10 +255,28 @@ async function tmdbEnrich(titles) {
     if (!e) continue;
     if (e.tmdb) t.tmdb = e.tmdb;
     if (e.lang) t.lang = e.lang;
+    if (e.oc) t.oc = e.oc;
     if (e.us || e.de) { t.cert = { us: e.us, de: e.de }; rated++; }
   }
   console.log(`TMDB: ratings for ${rated}/${titles.length} titles (${errors} errors).`);
   return true;
+}
+
+// Country of origin for titles TMDB gave none: from HBO's original audio track, when the language
+// points to one country. English, French, Spanish and the like are left out: too many countries speak them.
+const ORIG_COUNTRY = { 'Български': 'BG', 'Полски': 'PL', 'Чешки': 'CZ', 'Словашки': 'SK', 'Унгарски': 'HU', 'Румънски': 'RO',
+  'Хърватски': 'HR', 'Сръбски': 'RS', 'Словенски': 'SI', 'Турски': 'TR', 'Гръцки': 'GR', 'Шведски': 'SE', 'Норвежки': 'NO',
+  'Датски': 'DK', 'Фински': 'FI', 'Исландски': 'IS', 'Холандски': 'NL', 'Италиански': 'IT', 'Немски': 'DE', 'Японски': 'JP',
+  'Корейски': 'KR', 'Украински': 'UA', 'Испански (Испания)': 'ES', 'Португалски (Бразилия)': 'BR' };
+function originFromAudio(titles) {
+  let n = 0;
+  for (const t of titles) {
+    if (t.oc) continue;
+    const orig = (t.audio || []).find(a => / - Оригинал$/.test(a));
+    const lang = orig && orig.replace(/ - Оригинал$/, '').replace(/ \((Молдова|кир\.|лат\.)\)$/, '');
+    if (ORIG_COUNTRY[lang]) { t.oc = [ORIG_COUNTRY[lang]]; n++; }
+  }
+  console.log(`Country of origin from HBO audio: ${n}; titles with a country: ${titles.filter(t => t.oc).length}/${titles.length}`);
 }
 
 // Bulgarian productions: HBO marks the original audio track ("Български - Оригинал").
@@ -296,6 +321,7 @@ async function main() {
     console.warn('TMDB enrichment failed:', e.message);
   }
   markBulgarian(data.titles);
+  originFromAudio(data.titles);
   try {
     await csmEnrich(data.titles, path.join(root, '.cache', 'csm.json'));
   } catch (e) {

@@ -97,6 +97,11 @@ select { cursor: pointer; }
 .dd .flag-bg { flex: none; }
 .count { margin-left: auto; color: var(--muted); font-size: 13px; }
 .filters-btn { display: none; }
+/* The first filter row shares its width equally, so the six filters fit on one line; long options are cut in the closed box. */
+@media (min-width: 641px) {
+  #filters > select { flex: 1 1 0; min-width: 0; text-overflow: ellipsis; }
+  #filters > .dd { flex: 0 0 auto; }
+}
 
 .list { display: flex; flex-direction: column; gap: 2px; padding: 14px 0; }
 .item {

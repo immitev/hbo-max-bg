@@ -1,5 +1,22 @@
 const TYPE_LABEL = { MOVIE: 'Филм', STANDALONE: 'Специален', SERIES: 'Сериал', MINISERIES: 'Минисериал', TOPICAL: 'Предаване' };
 const MOVIE_TYPES = new Set(['MOVIE', 'STANDALONE']);
+// Regions for the origin filter (ISO 3166 country codes). A title counts when any of its countries is in the region.
+const REGIONS = {
+  bg: { name: 'България', codes: ['BG'] },
+  balkans: { name: 'Балкани', codes: ['BG', 'RO', 'GR', 'HR', 'RS', 'SI', 'BA', 'MK', 'ME', 'AL', 'XK', 'TR'] },
+  eu: { name: 'Европа (без Великобритания)', codes: ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IT', 'LV', 'LT', 'LU',
+    'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'IS', 'NO', 'CH', 'LI', 'MC', 'AD', 'SM', 'RS', 'BA', 'MK', 'ME', 'AL', 'XK', 'MD', 'UA', 'BY', 'RU', 'GE', 'AM'] },
+  uk: { name: 'Великобритания и Ирландия', codes: ['GB', 'IE'] },
+  nordic: { name: 'Скандинавия', codes: ['SE', 'NO', 'DK', 'FI', 'IS'] },
+  na: { name: 'САЩ и Канада', codes: ['US', 'CA'] },
+  latam: { name: 'Латинска Америка', codes: ['MX', 'AR', 'BR', 'CO', 'CL', 'PE', 'VE', 'UY', 'PY', 'BO', 'EC', 'CU', 'DO', 'PR', 'CR', 'PA', 'GT', 'SV', 'HN', 'NI'] },
+  asia: { name: 'Азия', codes: ['JP', 'KR', 'CN', 'TW', 'HK', 'IN', 'TH', 'PH', 'ID', 'VN', 'MY', 'SG', 'PK', 'BD', 'KZ', 'MN'] },
+  me: { name: 'Близък изток', codes: ['TR', 'IL', 'PS', 'LB', 'JO', 'SY', 'IQ', 'IR', 'SA', 'AE', 'QA', 'KW', 'BH', 'OM', 'YE', 'EG'] },
+};
+const regionNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['bg'], { type: 'region' }) : null;
+const countryName = c => { try { return regionNames?.of(c) || c; } catch (_) { return c; } };
+// The countries in a row's meta line; left out for US-only titles, which are most of the catalogue.
+const originText = t => (t.oc || []).length && !(t.oc.length === 1 && t.oc[0] === 'US') ? t.oc.slice(0, 2).map(countryName).join(', ') : '';
 const SHORT_MAX = 45; // minutes; a film this long or shorter counts as a short film
 // movie | short | series
 const kindOf = t => !MOVIE_TYPES.has(t.type) ? 'series' : t.len && t.len <= SHORT_MAX ? 'short' : 'movie';
@@ -183,6 +200,15 @@ async function init() {
     b.addEventListener('click', () => b.focus());
   });
 
+  // Country of origin: regions first, then the countries, most titles first.
+  const ocCount = {};
+  titles.forEach(t => (t.oc || []).forEach(c => { ocCount[c] = (ocCount[c] || 0) + 1; }));
+  const inRegion = (t, r) => (t.oc || []).some(c => REGIONS[r].codes.includes(c));
+  $('origin').insertAdjacentHTML('beforeend', '<optgroup label="Региони">' + Object.keys(REGIONS).map(r =>
+    `<option value="${r}">${esc(REGIONS[r].name)} (${titles.filter(t => inRegion(t, r)).length})</option>`).join('') + '</optgroup>' +
+    '<optgroup label="Държави">' + Object.keys(ocCount).sort((a, b) => ocCount[b] - ocCount[a] || countryName(a).localeCompare(countryName(b), 'bg'))
+      .map(c => `<option value="${c}">${esc(countryName(c))} (${ocCount[c]})</option>`).join('') + '</optgroup>');
+
   const genreCount = {};
   titles.forEach(t => (t.imdb?.genres || []).forEach(g => { genreCount[g] = (genreCount[g] || 0) + 1; }));
   Object.keys(genreCount)
@@ -212,6 +238,7 @@ function readUrl() {
   if (['7', '30', '90', '180'].includes(p.get('sd'))) $('soonDays').value = p.get('sd');
   if (['14', '30', '90', '180'].includes(p.get('nd'))) $('newDays').value = p.get('nd');
   if (p.get('g')) $('genre').value = p.get('g');
+  if (p.get('c')) $('origin').value = p.get('c');
   if (p.get('a')) $('age').value = p.get('a');
   if (p.get('l')) $('len').value = p.get('l');
   if (p.get('r')) $('rating').value = p.get('r');
@@ -230,6 +257,7 @@ function writeUrl() {
   if ($('soon').checked && $('soonDays').value !== '30') p.set('sd', $('soonDays').value);
   if ($('new').checked && $('newDays').value !== '30') p.set('nd', $('newDays').value);
   if ($('genre').value) p.set('g', $('genre').value);
+  if ($('origin').value) p.set('c', $('origin').value);
   if ($('age').value) p.set('a', $('age').value);
   if ($('len').value) p.set('l', $('len').value);
   if ($('rating').value !== '0') p.set('r', $('rating').value);
@@ -263,7 +291,7 @@ function bind() {
   $('newDays').addEventListener('change', () => { $('new').checked = true; only('new', 'soon'); });
   $('soon').addEventListener('change', () => only('soon', 'new'));
   $('new').addEventListener('change', () => only('new', 'soon'));
-  ['lang', 'new', 'newDays', 'soon', 'soonDays', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', () => {
+  ['lang', 'origin', 'new', 'newDays', 'soon', 'soonDays', 'age', 'len', 'genre', 'rating', 'sort'].forEach(id => $(id).addEventListener('change', () => {
     apply();
     const el = $(id);
     track('filter', { filter: id, value: el.type === 'checkbox' ? (el.checked ? 'on' : 'off') : (el.value || 'all') });
@@ -390,7 +418,7 @@ function apply() {
   const q = $('q').value.trim();
   const f = {
     lang: $('lang').value, fresh: $('new').checked, newDays: Number($('newDays').value), soon: $('soon').checked, soonDays: Number($('soonDays').value),
-    genre: $('genre').value, minRating: Number($('rating').value), type: S.type,
+    genre: $('genre').value, origin: $('origin').value, minRating: Number($('rating').value), type: S.type,
     maxAge: $('age').value === '' ? null : Number($('age').value),
     len: $('len').value ? $('len').value.split('-').map(Number) : null,
   };
@@ -399,6 +427,7 @@ function apply() {
     (f.lang !== 'subs' || t.bgSubs || t.bgOrig) &&
     (f.lang !== 'dub' || t.bgAudio) &&
     (f.lang !== 'orig' || t.bgOrig) &&
+    (!f.origin || (REGIONS[f.origin] ? (t.oc || []).some(c => REGIONS[f.origin].codes.includes(c)) : (t.oc || []).includes(f.origin))) &&
     (!f.fresh || (t.addedDays != null && t.addedDays <= f.newDays)) &&
     (!f.soon || (t.left != null && t.left <= f.soonDays)) &&
     (f.type === 'all' || f.type === t.kind) &&
@@ -429,7 +458,7 @@ function apply() {
   $('count').textContent = `${rows.length} ${rows.length === 1 ? 'заглавие' : 'заглавия'}`;
   // Phone layout: filters are folded behind a button that shows how many are on and the result count.
   const active = ($('lang').value !== 'all' ? 1 : 0) + ['new', 'soon'].filter(id => $(id).checked).length +
-    ['age', 'len', 'genre'].filter(id => $(id).value).length + ($('rating').value !== '0' ? 1 : 0);
+    ['origin', 'age', 'len', 'genre'].filter(id => $(id).value).length + ($('rating').value !== '0' ? 1 : 0);
   $('filtersBtn').innerHTML = `Филтри${active ? ` <b>${active}</b>` : ''} <span>· ${rows.length}</span>`;
   $('empty').hidden = rows.length > 0 || !$('hint').hidden;
   renderMore();
@@ -459,7 +488,7 @@ function showHint(q, hits, pool, rows, f, pass) {
     action = () => {
       $('lang').value = 'all'; S.langShow();
       ['new', 'soon'].forEach(id => { $(id).checked = false; });
-      ['age', 'len', 'genre'].forEach(id => { $(id).value = ''; });
+      ['origin', 'age', 'len', 'genre'].forEach(id => { $(id).value = ''; });
       $('rating').value = '0';
       S.type = 'all';
       document.querySelectorAll('#type button').forEach(b => b.classList.toggle('on', b.dataset.v === 'all'));
@@ -526,6 +555,7 @@ function item(t) {
     t.year || '',
     typeLabel(t),
     fmtLen(t.len, !MOVIE_TYPES.has(t.type)),
+    originText(t),
     ageSources(t),
   ].filter(Boolean).join(' · ');
   const curGenre = $('genre').value;
