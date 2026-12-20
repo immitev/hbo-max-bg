@@ -205,9 +205,15 @@ async function init() {
   titles.forEach(t => (t.oc || []).forEach(c => { ocCount[c] = (ocCount[c] || 0) + 1; }));
   const inRegion = (t, r) => (t.oc || []).some(c => REGIONS[r].codes.includes(c));
   $('origin').insertAdjacentHTML('beforeend', '<optgroup label="Региони">' + Object.keys(REGIONS).map(r =>
-    `<option value="${r}">${esc(REGIONS[r].name)} (${titles.filter(t => inRegion(t, r)).length})</option>`).join('') + '</optgroup>' +
+    `<option value="${r}" data-n="${titles.filter(t => inRegion(t, r)).length}">${esc(REGIONS[r].name)}</option>`).join('') + '</optgroup>' +
     '<optgroup label="Държави">' + Object.keys(ocCount).sort((a, b) => ocCount[b] - ocCount[a] || countryName(a).localeCompare(countryName(b), 'bg'))
-      .map(c => `<option value="${c}">${esc(countryName(c))} (${ocCount[c]})</option>`).join('') + '</optgroup>');
+      .map(c => `<option value="${c}" data-n="${ocCount[c]}">${esc(countryName(c))}</option>`).join('') + '</optgroup>');
+  // Counts show in the open list only; the closed select shows just the name so it fits.
+  for (const o of $('origin').querySelectorAll('option[data-n]')) o.dataset.name = o.textContent;
+  const originFull = () => { for (const o of $('origin').querySelectorAll('option[data-n]')) o.textContent = `${o.dataset.name} (${o.dataset.n})`; };
+  S.originShort = () => { for (const o of $('origin').querySelectorAll('option[data-n]')) o.textContent = o.selected ? o.dataset.name : `${o.dataset.name} (${o.dataset.n})`; };
+  ['focus', 'mousedown', 'keydown'].forEach(ev => $('origin').addEventListener(ev, originFull));
+  $('origin').addEventListener('blur', () => S.originShort());
 
   const genreCount = {};
   titles.forEach(t => (t.imdb?.genres || []).forEach(g => { genreCount[g] = (genreCount[g] || 0) + 1; }));
@@ -415,6 +421,7 @@ function langDropdown() {
 }
 
 function apply() {
+  S.originShort?.();
   const q = $('q').value.trim();
   const f = {
     lang: $('lang').value, fresh: $('new').checked, newDays: Number($('newDays').value), soon: $('soon').checked, soonDays: Number($('soonDays').value),

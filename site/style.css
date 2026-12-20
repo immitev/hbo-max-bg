@@ -55,7 +55,6 @@ a { color: inherit; }
 .aud-g svg { width: 18px; height: 18px; }
 .aud-age { padding: 1px 5px; border: 1px solid color-mix(in srgb, var(--ok) 65%, transparent); border-radius: 6px; color: var(--ok); font-size: 11px; font-weight: 700; }
 .aud-star { color: var(--gold); font-size: 16px; }
-.aud-bg { font-size: 12px; font-weight: 700; }
 
 .controls {
   position: sticky; top: 0; z-index: 5;
