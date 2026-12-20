@@ -284,8 +284,14 @@ main > .picks { padding: 18px 14px 28px; border-top: 1px solid var(--line); marg
 .ico.bgo { font-size: 12px; font-weight: 700; letter-spacing: 0; }
 .ico.ok, .ico.bgo { background: transparent; border-color: transparent; }
 .ico.ok, .ico.bgo { color: #edeaf6; }
-.pill.age { background: var(--muted); color: #121119; border: none; }
-.pill.age-low { background: var(--ok); }
-.pill.age-mid { background: var(--gold); }
-.pill.age-high { background: #ff9a3c; }
-.pill.age-adult { background: #ff858b; }
+.pill.age { background: transparent; color: var(--muted); border: 1px solid color-mix(in srgb, currentColor 65%, transparent); }
+.pill.age-low { color: var(--ok); }
+.pill.age-mid { color: var(--gold); }
+.pill.age-high { color: #ff9a3c; }
+.pill.age-adult { color: #ff858b; }
+/* Fixed columns, so the age, subtitle and dub badges line up from row to row even when one is missing. */
+.langs { display: grid; grid-template-columns: 50px 28px 28px; align-items: center; }
+.langs > * { grid-row: 1; }
+.langs .age { grid-column: 1; justify-self: start; }
+.langs .subs { grid-column: 2; }
+.langs .dub { grid-column: 3; }

@@ -534,9 +534,9 @@ function item(t) {
     </div>
     <div class="langs">
       ${ageBadge(t)}
-      ${t.bgSubs ? `<span class="ico ok" role="img" title="${esc('С български субтитри · ' + subsTip)}" aria-label="С български субтитри">${ICON_SUBS}</span>` : ''}
-      ${t.bgOrig ? `<span role="img" class="ico bgo" title="${esc('Българска продукция · ' + audioTip)}" aria-label="Българска продукция">БГ</span>`
-        : t.bgAudio ? `<span role="img" class="ico ok" title="${esc('Български дублаж · ' + audioTip)}" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
+      ${t.bgSubs ? `<span class="ico ok subs" role="img" title="${esc('С български субтитри · ' + subsTip)}" aria-label="С български субтитри">${ICON_SUBS}</span>` : ''}
+      ${t.bgOrig ? `<span role="img" class="ico bgo dub" title="${esc('Българска продукция · ' + audioTip)}" aria-label="Българска продукция">БГ</span>`
+        : t.bgAudio ? `<span role="img" class="ico ok dub" title="${esc('Български дублаж · ' + audioTip)}" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
     </div>
     ${imdbLink(t)}
     <a class="csm" href="https://www.commonsensemedia.org/${t.csm ? esc(t.csm) : 'search/' + encodeURIComponent(t.orig || t.name)}" target="_blank" rel="noopener" title="Ревюта за родители в Common Sense Media">Common Sense ↗</a>
@@ -569,9 +569,9 @@ function card(t) {
       <div class="meta">${esc(meta)}</div>
       <div class="card-row">
         ${ageBadge(t)}
-        ${t.bgSubs ? `<span class="ico ok" role="img" title="С български субтитри" aria-label="С български субтитри">${ICON_SUBS}</span>` : ''}
-        ${t.bgOrig ? '<span role="img" class="ico bgo" title="Българска продукция" aria-label="Българска продукция">БГ</span>'
-          : t.bgAudio ? `<span role="img" class="ico ok" title="Български дублаж" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
+        ${t.bgSubs ? `<span class="ico ok subs" role="img" title="С български субтитри" aria-label="С български субтитри">${ICON_SUBS}</span>` : ''}
+        ${t.bgOrig ? '<span role="img" class="ico bgo dub" title="Българска продукция" aria-label="Българска продукция">БГ</span>'
+          : t.bgAudio ? `<span role="img" class="ico ok dub" title="Български дублаж" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
         ${imdbLink(t)}
       </div>
       ${tags ? `<div class="tags">${tags}</div>` : ''}
