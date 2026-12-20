@@ -19,6 +19,8 @@ const sofia = ms => {
 const dayMonth = ms => { const p = sofia(ms); return `${p.day} ${MONTHS[p.month - 1]}`; };
 const fmtDate = ms => `${dayMonth(ms)} ${sofia(ms).year} г.`;
 const isMovie = t => ['MOVIE', 'STANDALONE'].includes(t.type);
+// A full-length film, as the site's "Филми" button counts it (site/app.js kindOf, SHORT_MAX).
+const isFeature = t => { const len = t.minutes || t.imdb?.runtime; return isMovie(t) && !(len && len <= 45); };
 const subs = t => t.bgSubs || t.bgOrig;
 const addedAt = t => (t.added ? Date.parse(t.added) : null);
 const leftDays = (t, now) => {
@@ -50,10 +52,10 @@ export const COLLECTIONS = [
     title: 'Анимационни филми и сериали в HBO Max с български дублаж',
     intro: n => `${n} анимации в HBO Max България с българско аудио, подходящи за гледане с деца, подредени по рейтинг в IMDb.`,
     pick: t => t.bgAudio && (t.imdb?.genres || []).includes('Animation'), sort: byRating },
-  { slug: 'za-6-godishni-bg-dublazh', nav: 'За 6-годишни с БГ дублаж', app: 'a=6',
-    title: 'Филми и сериали за деца до 6 години в HBO Max с български дублаж',
-    intro: n => `${n} заглавия в HBO Max България с българско аудио и възрастово ограничение до 6+, подредени по рейтинг в IMDb.`,
-    pick: t => { const a = ageOf(t); return t.bgAudio && a != null && a <= 6; }, sort: byRating },
+  { slug: 'film-za-semeystvoto', nav: 'Филм за цялото семейство', app: 't=movie&a=6',
+    title: 'Филми за цялото семейство в HBO Max с български дублаж',
+    intro: n => `${n} пълнометражни филма в HBO Max България с българско аудио и възрастово ограничение до 6+, подходящи и за най-малките. Подредени по рейтинг в IMDb.`,
+    pick: t => { const a = ageOf(t); return t.bgAudio && isFeature(t) && a != null && a <= 6; }, sort: byRating },
   { slug: 'bg-subtitri', nav: 'БГ субтитри', app: 'lang=subs',
     title: 'Филми и сериали в HBO Max с български субтитри',
     intro: n => `${n} заглавия в HBO Max България имат български субтитри. Ето най-високо оценените в IMDb.`,
@@ -80,7 +82,7 @@ export const COLLECTIONS = [
 ];
 
 // The links under "Често търсени", here and on the main page (site/index.html).
-const OFTEN = ['bulgarski', 'animacii-bg-dublazh', 'za-6-godishni-bg-dublazh', 'iztichashti-bg-dublazh'];
+const OFTEN = ['bulgarski', 'animacii-bg-dublazh', 'film-za-semeystvoto', 'iztichashti-bg-dublazh'];
 
 function row(t, c) {
   const meta = [
