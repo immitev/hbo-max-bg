@@ -12,7 +12,7 @@ import path from 'node:path';
 const BASE = 'https://www.commonsensemedia.org/';
 const DAY = 86400000;
 const FOUND_TTL = 90 * DAY, MISS_TTL = 30 * DAY;
-const MAX_CHECKS = 1200;
+const MAX_CHECKS = 1500;
 const UA = 'hbo-max-bg link check (+https://github.com/immitev/hbo-max-bg)';
 
 export function slugify(s) {
@@ -42,8 +42,10 @@ export async function csmEnrich(titles, cacheFile) {
   const keyOf = t => { const s = slugify(t.orig || t.name); return s && t.year ? `${kindOf(t)}/${s}|${t.year}` : null; };
   const fresh = e => e && now - e.at < (e.path ? FOUND_TTL : MISS_TTL);
   const keys = [...new Set(titles.map(keyOf).filter(Boolean))];
-  const todo = keys.filter(k => !fresh(cache[k])).slice(0, MAX_CHECKS);
-  console.log(`Common Sense: ${keys.length - todo.length} cached, checking ${todo.length}…`);
+  const due = keys.filter(k => !fresh(cache[k]));
+  const todo = due.slice(0, MAX_CHECKS);
+  console.log(`Common Sense: ${keys.length - due.length} cached, checking ${todo.length}` +
+    (due.length > todo.length ? `, ${due.length - todo.length} left for the next build…` : '…'));
 
   let i = 0, errors = 0;
   await Promise.all(Array.from({ length: 3 }, async () => {
