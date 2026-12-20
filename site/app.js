@@ -539,7 +539,7 @@ function item(t) {
         : t.bgAudio ? `<span role="img" class="ico ok" title="${esc('Български дублаж · ' + audioTip)}" aria-label="Български дублаж">${ICON_AUDIO}</span>` : ''}
     </div>
     ${imdbLink(t)}
-    <a class="csm" href="https://www.commonsensemedia.org/search/${encodeURIComponent(t.orig || t.name)}" target="_blank" rel="noopener" title="Ревюта за родители в Common Sense Media">Common Sense ↗</a>
+    <a class="csm" href="https://www.commonsensemedia.org/${t.csm ? esc(t.csm) : 'search/' + encodeURIComponent(t.orig || t.name)}" target="_blank" rel="noopener" title="Ревюта за родители в Common Sense Media">Common Sense ↗</a>
   </article>`;
 }
 

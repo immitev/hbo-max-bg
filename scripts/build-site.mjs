@@ -12,6 +12,7 @@ import readline from 'node:readline';
 import { Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { writeSeoPages } from './seo-pages.mjs';
+import { csmEnrich } from './csm.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, '_site');
@@ -295,6 +296,12 @@ async function main() {
     console.warn('TMDB enrichment failed:', e.message);
   }
   markBulgarian(data.titles);
+  try {
+    await csmEnrich(data.titles, path.join(root, '.cache', 'csm.json'));
+  } catch (e) {
+    // Without it the site links to a Common Sense search instead.
+    console.warn('Common Sense lookup failed:', e.message);
+  }
   fs.writeFileSync(path.join(out, 'data.json'), JSON.stringify(data));
   writeSeoPages(out, data, v);
   console.log(`Wrote ${path.relative(root, out)}/data.json with ${data.titles.length} titles.`);
