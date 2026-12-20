@@ -170,6 +170,18 @@ async function init() {
   };
   upd.addEventListener('mouseenter', place);
   upd.addEventListener('focus', place);
+  // The same for "родители" and "ценители" in the tagline. Safari does not focus a tapped button, so focus it.
+  document.querySelectorAll('.aud').forEach(b => {
+    const t = b.querySelector('.aud-tip');
+    const put = () => {
+      t.style.left = '0px';
+      const r = t.getBoundingClientRect(), over = r.right - (document.documentElement.clientWidth - 12);
+      if (over > 0) t.style.left = `${-over}px`;
+    };
+    b.addEventListener('mouseenter', put);
+    b.addEventListener('focus', put);
+    b.addEventListener('click', () => { b.focus(); track('tagline_tip', { who: b.firstChild.textContent }); });
+  });
 
   const genreCount = {};
   titles.forEach(t => (t.imdb?.genres || []).forEach(g => { genreCount[g] = (genreCount[g] || 0) + 1; }));
